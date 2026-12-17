@@ -19,6 +19,9 @@ enum PayDebug {
     static var picksAfter: Double? { DebugLaunch.value(after: "-payPick").flatMap(Double.init) }
 
     static var amount: Int? { DebugLaunch.value(after: "-payAmount").flatMap(Int.init) }
+    /// -payType <digits>: the digits typed one by one from 1.5s, to record
+    /// the amount growing and shrinking to fit.
+    static var typed: String? { DebugLaunch.value(after: "-payType") }
     static var opensPicker: Bool { DebugLaunch.arguments.contains("-payPicker") || query != nil }
     static var query: String? { DebugLaunch.value(after: "-payQuery") }
 

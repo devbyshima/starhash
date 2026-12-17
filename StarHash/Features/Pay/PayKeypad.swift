@@ -4,12 +4,16 @@ import SwiftUI
 /// Pay's amount: the number alone, very large and bold, the digits rolling
 /// as they change. Zero is drawn grey, so an empty amount reads as a
 /// placeholder rather than a value. Rwanda has one currency, so it is not
-/// drawn; VoiceOver reads it with the amount.
+/// drawn; VoiceOver reads it with the amount. Held, it offers Copy and
+/// Paste in the system's menu, as Calculator's display does.
 struct PayAmountDisplay: View {
     let amount: Int
     /// Bumped each time Pay is tapped with nothing typed: the amount shakes
     /// from side to side, as the reference's does.
     var shakes = 0
+    /// Called with what Paste found on the pasteboard, for the keypad to
+    /// read as an amount (or shake at).
+    var onPaste: (String) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The shake's tap, played on its widest swing, and the wait for it.
@@ -20,12 +24,13 @@ struct PayAmountDisplay: View {
         // A copy the keyframes' closure can take with it.
         let reduceMotion = reduceMotion
         Text(Money.format(amount))
-            .font(.starhashNumber(96, weight: .bold, relativeTo: .largeTitle))
+            .font(.starhashNumber(128, weight: .bold, relativeTo: .largeTitle))
             .contentTransition(.numericText(value: Double(amount)))
             .foregroundStyle(amount == 0 ? Color.payPlaceholderText : Color.payPrimaryText)
             .lineLimit(1)
-            // "10,000,000" at the largest text sizes still fits one line.
-            .minimumScaleFactor(0.3)
+            // As big as the line allows: 128pt to four digits, then down
+            // to fit, so "10,000,000" at the largest text sizes still fits.
+            .minimumScaleFactor(0.2)
             .padding(.horizontal, StarHashMetrics.screenPadding)
             .keyframeAnimator(initialValue: Shake(), trigger: shakes) { content, shake in
                 // With Reduce Motion it dims and comes back instead.
@@ -54,9 +59,19 @@ struct PayAmountDisplay: View {
                     if !Task.isCancelled { beats += 1 }
                 }
             }
+            .overlay {
+                AmountEditMenu(amount: amount, onPaste: onPaste)
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Money.formatWithCurrency(amount))
             .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityAction(named: "Copy") {
+                guard amount > 0 else { return }
+                UIPasteboard.general.string = String(amount)
+            }
+            .accessibilityAction(named: "Paste") {
+                if let text = UIPasteboard.general.string { onPaste(text) }
+            }
     }
 
     private struct Shake {
@@ -78,6 +93,79 @@ struct PayAmountDisplay: View {
             let frame = offsets.indices.max { abs(offsets[$0]) < abs(offsets[$1]) } ?? 0
             return .seconds(Double(frame + 1) / 60)
         }()
+    }
+}
+
+/// Copy and Paste for the amount, in the system's edit menu over it: held,
+/// the amount offers Copy (once there is one) and Paste (while there is
+/// text to paste). Copy puts the plain number, "35000", where any amount
+/// field takes it; Paste hands the text over as it is. The system's own
+/// Paste, so pasting asks no permission.
+private struct AmountEditMenu: UIViewRepresentable {
+    let amount: Int
+    let onPaste: (String) -> Void
+
+    func makeUIView(context: Context) -> MenuView { MenuView() }
+
+    func updateUIView(_ view: MenuView, context: Context) {
+        view.amount = amount
+        view.onPaste = onPaste
+    }
+
+    final class MenuView: UIView, UIEditMenuInteractionDelegate {
+        var amount = 0
+        var onPaste: (String) -> Void = { _ in }
+        private var menu: UIEditMenuInteraction?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            backgroundColor = .clear
+            // The SwiftUI element above speaks for the amount.
+            isAccessibilityElement = false
+            let menu = UIEditMenuInteraction(delegate: self)
+            addInteraction(menu)
+            self.menu = menu
+            addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(held)))
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override var canBecomeFirstResponder: Bool { true }
+
+        @objc private func held(_ press: UILongPressGestureRecognizer) {
+            guard press.state == .began, amount > 0 || UIPasteboard.general.hasStrings else { return }
+            becomeFirstResponder()
+            TapHaptic.play(.medium)
+            let point = CGPoint(x: bounds.midX, y: bounds.midY)
+            menu?.presentEditMenu(with: UIEditMenuConfiguration(identifier: nil, sourcePoint: point))
+        }
+
+        /// Above the digits, clear of them, as over selected text (below
+        /// them where there is no room above).
+        func editMenuInteraction(_ interaction: UIEditMenuInteraction, targetRectFor configuration: UIEditMenuConfiguration) -> CGRect {
+            bounds.insetBy(dx: 0, dy: bounds.height * 0.12)
+        }
+
+        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+            switch action {
+            case #selector(copy(_:)): amount > 0
+            case #selector(paste(_:)): UIPasteboard.general.hasStrings
+            default: false
+            }
+        }
+
+        override func copy(_ sender: Any?) {
+            UIPasteboard.general.string = String(amount)
+        }
+
+        override func paste(_ sender: Any?) {
+            guard let text = UIPasteboard.general.string else { return }
+            onPaste(text)
+        }
+
+        func editMenuInteraction(_ interaction: UIEditMenuInteraction, willDismissMenuFor configuration: UIEditMenuConfiguration, animator: any UIEditMenuInteractionAnimating) {
+            animator.addCompletion { [weak self] in self?.resignFirstResponder() }
+        }
     }
 }
 

@@ -183,6 +183,18 @@ struct PayView: View {
             await DistortionWave.prepare()
         }
         #if DEBUG
+        .task {
+            guard let typed = PayDebug.typed else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            for digit in typed.compactMap(\.wholeNumberValue) {
+                _ = press(.digit(digit))
+                try? await Task.sleep(for: .seconds(0.45))
+            }
+            for _ in typed {
+                _ = press(.delete)
+                try? await Task.sleep(for: .seconds(0.3))
+            }
+        }
         // -payShake: Pay tapped with nothing typed, three times from 1.5s,
         // about as far apart as in the reference, to record the shake.
         .task {
@@ -201,7 +213,7 @@ struct PayView: View {
             header
 
             Spacer(minLength: 12)
-            PayAmountDisplay(amount: input.value, shakes: zeroShakes)
+            PayAmountDisplay(amount: input.value, shakes: zeroShakes, onPaste: paste)
             Spacer(minLength: 12)
 
             // The amount sits midway between the top bar and the wallet;
@@ -377,6 +389,20 @@ struct PayView: View {
             withAnimation(.snappy(duration: 0.25)) { input = next }
         }
         return changed
+    }
+
+    /// Text pasted on the amount: an amount takes the keypad's place, its
+    /// digits rolling in as typed ones do; anything else (a phone number,
+    /// words) leaves the amount as it was, with the shake.
+    private func paste(_ text: String) {
+        guard let pasted = AmountInput(pasted: text) else {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            zeroShakes += 1
+            return
+        }
+        guard pasted.value != input.value else { return }
+        TapHaptic.play()
+        withAnimation(.snappy(duration: 0.35)) { input = pasted }
     }
 
     /// Pay: the recipient picker, or dialling the chosen recipient. With

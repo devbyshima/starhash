@@ -10,7 +10,21 @@ struct USSDShortcutTests {
 
     @Test func startsWithTheDefaults() {
         let list = USSDShortcutList(defaults: freshDefaults())
-        #expect(list.shortcuts.map(\.code) == ["*182*7*1#", "*182*7*2#", "*182*3*8#", "*182*2*6#"])
+        #expect(list.shortcuts.map(\.code) == ["*182*7*1#", "*182*7*2#", "*182*3*8#", "*182*2*6#", "*581#", "*562#"])
+    }
+
+    @Test func aListSavedWithTheFourDefaultsGetsTheTwoNewOnesOnce() throws {
+        let defaults = freshDefaults()
+        // A list saved by 1.x, which came with four codes, with Airport
+        // parking deleted by its owner.
+        let four = Array(USSDShortcut.defaults.prefix(4))
+        defaults.set(try JSONEncoder().encode(four.filter { $0.code != "*182*3*8#" }), forKey: "buyShortcuts")
+        defaults.set(four.map(\.id.uuidString), forKey: "buyShortcuts.seenDefaults")
+        let list = USSDShortcutList(defaults: defaults)
+        #expect(list.shortcuts.map(\.code) == ["*182*7*1#", "*182*7*2#", "*182*2*6#", "*581#", "*562#"])
+        // Deleted, a new one stays deleted.
+        list.remove(USSDShortcut.defaults[5].id)
+        #expect(USSDShortcutList(defaults: defaults).shortcuts.map(\.code) == ["*182*7*1#", "*182*7*2#", "*182*2*6#", "*581#"])
     }
 
     @Test func aListSavedBeforeGetsNewDefaultsOnceAndKeepsDeletions() throws {
@@ -22,7 +36,7 @@ struct USSDShortcutTests {
         defaults.set(try JSONEncoder().encode(old), forKey: "buyShortcuts")
         let list = USSDShortcutList(defaults: defaults)
         // Gwamon' Pack, no longer a default, stays where it was kept.
-        #expect(list.shortcuts.map(\.code) == ["*182*7*1#", "*154*0#", "*182*3*8#", "*182*2*6#"])
+        #expect(list.shortcuts.map(\.code) == ["*182*7*1#", "*154*0#", "*182*3*8#", "*182*2*6#", "*581#", "*562#"])
         // Deleted again, it stays deleted.
         list.remove(USSDShortcut.defaults[3].id)
         #expect(!USSDShortcutList(defaults: defaults).shortcuts.map(\.code).contains("*182*2*6#"))
@@ -35,7 +49,7 @@ struct USSDShortcutTests {
         let parking = USSDShortcut.defaults[2].id
         list.setPinned(parking, true)
         #expect(list.pinned.map(\.id) == [parking])
-        #expect(list.unpinned.count == 3)
+        #expect(list.unpinned.count == 5)
         #expect(USSDShortcutList(defaults: defaults).pinned.map(\.id) == [parking])
         list.setPinned(parking, false)
         #expect(list.pinned.isEmpty)
@@ -45,7 +59,7 @@ struct USSDShortcutTests {
         let list = USSDShortcutList(defaults: freshDefaults())
         for index in 0..<6 { list.add(name: "Code \(index)", code: "*\(100 + index)#") }
         let ids = list.shortcuts.map(\.id)
-        try #require(ids.count == 10)
+        try #require(ids.count == 12)
         for id in ids.prefix(8) { #expect(list.setPinned(id, true)) }
         #expect(!list.canPin)
         #expect(!list.setPinned(ids[8], true))
@@ -58,7 +72,7 @@ struct USSDShortcutTests {
         let defaults = freshDefaults()
         let list = USSDShortcutList(defaults: defaults)
         let ids = list.shortcuts.map(\.id)
-        try #require(ids.count == 4)
+        try #require(ids.count == 6)
         for id in ids.prefix(4) { list.setPinned(id, true) }
 
         list.movePinned(ids[0], to: ids[2])
@@ -78,8 +92,8 @@ struct USSDShortcutTests {
         let old = #"[{"id":"5E2A7C1E-0003-4000-8000-000000000003","name":"Gwamon","code":"*154*0#"}]"#
         defaults.set(Data(old.utf8), forKey: "buyShortcuts")
         let list = USSDShortcutList(defaults: defaults)
-        // The Virtual Card, a default added since, joins it.
-        #expect(list.shortcuts.map(\.code) == ["*154*0#", "*182*2*6#"])
+        // The defaults added since join it.
+        #expect(list.shortcuts.map(\.code) == ["*154*0#", "*182*2*6#", "*581#", "*562#"])
         #expect(list.shortcuts.first?.isPinned == false)
     }
 
@@ -108,7 +122,7 @@ struct USSDShortcutTests {
         list.remove(USSDShortcut.defaults[0].id)
 
         let reloaded = USSDShortcutList(defaults: defaults)
-        #expect(reloaded.shortcuts.count == 4)
+        #expect(reloaded.shortcuts.count == USSDShortcut.defaults.count)
         #expect(reloaded.shortcuts.last?.name == "Top up")
         #expect(reloaded.shortcuts.last?.code == "*182*2*1*1#")
         #expect(reloaded.shortcuts.last?.detail == "For my number")

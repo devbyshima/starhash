@@ -12,6 +12,9 @@ import SwiftUI
 /// shows, so the two run on as one. Reduce Motion shows the mark still and
 /// briefly.
 struct SplashView: View {
+    /// Once the mark has all but settled: time to build the app under it,
+    /// where a frame held up building it goes unseen.
+    var onSettled: () -> Void = {}
     let onFinish: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,8 +33,12 @@ struct SplashView: View {
             }
             .opacity(leaving ? 0 : 1)
             .scaleEffect(leaving && !reduceMotion ? SplashMotion.exitScale : 1)
+            .onChange(of: !reduceMotion && time >= SplashMotion.settled) { _, settled in
+                if settled { onSettled() }
+            }
             // Hands over on the splash's own clock, so a slow first frame
-            // never cuts the stroke short.
+            // never cuts the stroke short, and never before the app is
+            // built: a frame spent building it comes before this one.
             .onChange(of: !reduceMotion && time >= SplashMotion.finish) { _, done in
                 if done { leave() }
             }
@@ -40,6 +47,7 @@ struct SplashView: View {
         .ignoresSafeArea()
         .onAppear {
             guard reduceMotion else { return }
+            onSettled()
             Task {
                 try? await Task.sleep(for: .seconds(0.4))
                 leave()
@@ -62,12 +70,15 @@ struct SplashView: View {
     }
 }
 
-/// The splash's clock, started by the first frame drawn rather than when the
-/// view is made: on a cold launch the first frame can come a good half second
-/// after, which would otherwise be the stroke's whole sweep, unseen.
+/// The splash's clock, started by the second frame drawn rather than when
+/// the view is made: on a cold launch the first frame can reach the screen a
+/// good half second after it is drawn, which would otherwise be the stroke's
+/// whole sweep, unseen. The first frame is the stroke not yet in, the page
+/// alone.
 @MainActor
 private final class SplashClock {
     private var start: Date?
+    private var drewFirst = false
 
     /// Debug builds' `-splashSlow <n>` (with `-splash`) plays it n times
     /// slower, so a recording on a busy simulator still catches every step.
@@ -81,7 +92,13 @@ private final class SplashClock {
     }()
 
     func time(at date: Date) -> Double {
-        if start == nil { start = date }
+        if start == nil {
+            guard drewFirst else {
+                drewFirst = true
+                return 0
+            }
+            start = date
+        }
         return date.timeIntervalSince(start ?? date) * pace
     }
 }
@@ -114,8 +131,13 @@ private enum SplashMotion {
     /// this time constant, with no bounce back, as GO's logo settles.
     static let overshoot: Double = 0.24
     static let settle: Double = 0.21
-    /// When the splash hands over to the app.
-    static let finish: Double = 1.35
+    /// When the app is built under the mark: the arms and triangle are out
+    /// and the mark is within a point or two of its size, so a frame held
+    /// up building the app shows no stroke or arm stopping mid-flight.
+    static let settled: Double = 1.1
+    /// When the splash hands over to the app, the mark settled to within
+    /// a point.
+    static let finish: Double = 1.25
     /// How long the mark takes to go, shrinking a little as it fades,
     /// before the page fades into the app.
     static let exit: Double = 0.16
@@ -322,17 +344,27 @@ private func smoothstep(_ x: Double) -> CGFloat {
 /// app. The welcome and rating notes wait for it (`splashActive`), so they
 /// never open over it. Debug launches that set up a screen skip it, so a
 /// screenshot sees the screen; `-splash` shows it anyway.
+///
+/// The app is built under the splash only once the mark has settled. Built
+/// with it, the app held the splash's first frame back, and the launch
+/// screen stood blank for as long as the whole app took to build.
 struct SplashGate<Content: View>: View {
     @ViewBuilder var content: Content
     @State private var showsSplash = SplashGate.showsAtLaunch
+    @State private var buildsContent = !SplashGate.showsAtLaunch
 
     var body: some View {
         ZStack {
-            content
-                .environment(\.splashActive, showsSplash)
+            if buildsContent {
+                content
+                    .environment(\.splashActive, showsSplash)
+            }
             if showsSplash {
                 SplashView {
-                    withAnimation(.smooth(duration: 0.35)) { showsSplash = false }
+                    buildsContent = true
+                } onFinish: {
+                    buildsContent = true
+                    withAnimation(.smooth(duration: 0.25)) { showsSplash = false }
                 }
                 .transition(.opacity)
                 .zIndex(100)

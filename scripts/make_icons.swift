@@ -9,7 +9,9 @@
 // (`<name>Outline`, for `ActionRow` and the like) its `stroke` style. The
 // SVGs StarHash uses are kept in scripts/keyline-icons with Keyline's
 // licence; --vendor copies them in again from a clone of
-// github.com/keyline-icons/keyline-icons, after adding an icon below.
+// github.com/keyline-icons/keyline-icons, after adding an icon below. The
+// few StarHash draws itself, in Keyline's manner on its grid, are in
+// scripts/own-icons, and are found there first.
 //
 // A symbol needs filled outlines, so each Keyline path is filled (by its
 // own fill rule) or its stroke outlined, and every part merged into one
@@ -118,7 +120,9 @@ let icons: [Icon] = [
     Icon(name: "person", keyline: "user"),
     Icon(name: "personAlert", keyline: "user-x"),
     Icon(name: "personCircle", keyline: "circle-user"),
-    Icon(name: "phone", keyline: "phone"),
+    // StarHash's own: Keyline's phone, square pads on a heavy arc, read as
+    // a blot on the dial buttons.
+    Icon(name: "phone", keyline: "handset"),
     Icon(name: "pin", keyline: "pin"),
     Icon(name: "play", keyline: "circle-play"),
     Icon(name: "plus", keyline: "plus"),
@@ -301,11 +305,14 @@ func addArc(to path: CGMutablePath, from p0: CGPoint, to p1: CGPoint, rx rxIn: C
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 let vendored = root.appendingPathComponent("scripts/keyline-icons")
+let own = root.appendingPathComponent("scripts/own-icons")
 
 /// A drawing's SVG in a style. Keyline leaves out the fill file of a glyph
 /// with nothing to fill (an arrow, a chevron), and so does StarHash: those
 /// take the stroke drawing, as Keyline's own filled sets do.
 func svgFile(_ keyline: String, _ style: KeylineStyle) -> URL {
+    let mine = own.appendingPathComponent("\(style.rawValue)/\(keyline).svg")
+    if FileManager.default.fileExists(atPath: mine.path) { return mine }
     let file = vendored.appendingPathComponent("\(style.rawValue)/\(keyline).svg")
     if style == .fill, !FileManager.default.fileExists(atPath: file.path) {
         return svgFile(keyline, .stroke)
@@ -372,7 +379,8 @@ func vendor(from clone: URL) {
     }
     let needed = Set(icons.flatMap { ["\($0.filled.rawValue)/\($0.keyline)", "\($0.outline.rawValue)/\($0.keyline)"] })
     var copied = 0
-    for file in needed.sorted() {
+    // StarHash's own drawings are not Keyline's to copy.
+    for file in needed.sorted() where !manager.fileExists(atPath: own.appendingPathComponent("\(file).svg").path) {
         let source = clone.appendingPathComponent("icons/\(file).svg")
         // A fill file Keyline does not draw falls back to the stroke one.
         guard manager.fileExists(atPath: source.path) || !file.hasPrefix("fill/") else { continue }

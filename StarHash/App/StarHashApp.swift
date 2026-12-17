@@ -96,6 +96,10 @@ struct StarHashApp: App {
         bar.largeTitleTextAttributes = [.font: UIFont.starhash(34, weight: 700)]
     }
 
+    /// Whether StarHash has been in the foreground since it launched: the
+    /// first time, work that can wait waits until the splash has gone.
+    @State private var hasBeenActive = false
+
     /// The language chosen in Settings; the app is drawn afresh in it.
     @AppStorage(PreferenceKey.appLanguage) private var language = AppLanguage.system.rawValue
 
@@ -121,7 +125,6 @@ struct StarHashApp: App {
                     .environment(router)
                     .environment(shortcuts)
                     .tint(Color.starhashPrimaryText)
-                    .onOpenURL { router.handle($0) }
                     #if DEBUG
                     .debugWidgetGallery()
                     #endif
@@ -138,6 +141,9 @@ struct StarHashApp: App {
                         }
                     }
             }
+            // Here rather than on the app, which is built only once the
+            // splash has settled, so a link that launched StarHash is heard.
+            .onOpenURL { router.handle($0) }
             // Settings' Appearance, the splash included.
             .onAppear { AppAppearance.apply(.stored) }
             // Clair's renderer, when the Clair Mac app launched StarHash (debug builds only).
@@ -166,10 +172,20 @@ struct StarHashApp: App {
                 store.reloadFromDisk()
                 AppEnvironment.autoVerify.reload()
                 AppEnvironment.autoVerify.expireUnconfirmed()
-                Task { await StarHashNotifications.shared.sync() }
+                // At launch, once the splash has handed over and the first
+                // pages are built, so neither holds up the first frames.
+                let wait: Duration = hasBeenActive ? .zero : .seconds(2.5)
+                hasBeenActive = true
+                Task {
+                    try? await Task.sleep(for: wait)
+                    await StarHashNotifications.shared.sync()
+                }
                 // Categories for what came in while away, by the rules and
                 // then by the on-device model.
-                Task { await SmartCategories.run(on: store) }
+                Task {
+                    try? await Task.sleep(for: wait)
+                    await SmartCategories.run(on: store)
+                }
             }
             if phase == .background {
                 // The Buy widget shows the codes as they are now, and the

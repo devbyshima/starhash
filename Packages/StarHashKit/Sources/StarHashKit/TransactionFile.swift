@@ -15,6 +15,13 @@ public protocol TransactionFile: AnyObject {
     func setAside()
     /// The file and every copy set aside, gone (Delete All Data).
     func erase()
+    /// False only when the file is known to hold just what was last read
+    /// from it or written to it here, so reading it again can be skipped.
+    func mayHaveChanged() -> Bool
+}
+
+public extension TransactionFile {
+    func mayHaveChanged() -> Bool { true }
 }
 
 /// What reading a `TransactionFile` found.
@@ -34,6 +41,22 @@ public enum TransactionFileState: Equatable, Sendable {
 /// been unlocked after a restart.
 public final class JSONTransactionFile: TransactionFile {
     public let url: URL
+    /// The file as it was last read or written here: when it changed and
+    /// how long it was. Anything else may have written it since (the
+    /// Process Carrier SMS action, from the Shortcuts automation).
+    private var lastSeen: Stamp?
+
+    private struct Stamp: Equatable {
+        let modified: Date
+        let size: Int
+    }
+
+    private var stamp: Stamp? {
+        guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
+              let modified = values.contentModificationDate, let size = values.fileSize
+        else { return nil }
+        return Stamp(modified: modified, size: size)
+    }
 
     public init(url: URL) {
         self.url = url
@@ -52,7 +75,15 @@ public final class JSONTransactionFile: TransactionFile {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let decoded = try? decoder.decode([Transaction].self, from: data) else { return .damaged }
+        lastSeen = stamp
         return .read(decoded)
+    }
+
+    public func mayHaveChanged() -> Bool {
+        // URL caches resource values; a fresh URL reads them anew.
+        let fresh = JSONTransactionFile(url: URL(fileURLWithPath: url.path))
+        guard let lastSeen, let now = fresh.stamp else { return true }
+        return now != lastSeen
     }
 
     /// Readable once the phone has been unlocked after a restart, so the
@@ -61,18 +92,25 @@ public final class JSONTransactionFile: TransactionFile {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         if let data = try? encoder.encode(transactions) {
-            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            do {
+                try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                lastSeen = JSONTransactionFile(url: URL(fileURLWithPath: url.path)).stamp
+            } catch {
+                lastSeen = nil
+            }
         }
     }
 
     /// "transactions.json" becomes "transactions.damaged-<time>.json".
     public func setAside() {
+        lastSeen = nil
         let stamp = Int(Date.now.timeIntervalSince1970)
         let backup = url.deletingPathExtension().appendingPathExtension("damaged-\(stamp).json")
         try? FileManager.default.moveItem(at: url, to: backup)
     }
 
     public func erase() {
+        lastSeen = nil
         let folder = url.deletingLastPathComponent()
         let stem = url.deletingPathExtension().lastPathComponent
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []

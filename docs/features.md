@@ -36,6 +36,7 @@ Each permission screen has one button, Continue, which opens the system prompt. 
 ## Pay
 
 - A large amount on a 3 by 4 keypad, in whole francs up to 10,000,000 RWF. Holding delete clears it.
+- Hold the amount for Copy and Paste. Copy puts the plain number (`35000`); Paste takes `35000`, `35,000`, `RWF 35,000` or `35,000.00`, and shakes at anything else, such as a phone number.
 - **Pay** opens the recipient screen. Tapped with nothing typed, the amount shakes and the phone beats twice, like a heartbeat.
 - **Balance** dials your wallet's balance code.
 - The wallet pill just above the keypad shows your wallet's logo and switches between MTN MoMo and Airtel Money.
@@ -64,13 +65,13 @@ Ten digits or more is a phone number (`+250 788 123 456` becomes `0788123456`); 
 
 Codes you dial often, each on a card with its symbol, name and code, and a call button beside it. Buy's codes are not logged in Transactions: the menu each one opens asks for the amount and your PIN itself.
 
-- It comes with four: Pending approvals, Cash out, Airport parking and MTN Virtual Card.
+- It comes with six: Pending approvals, Cash out, Airport parking, MTN Virtual Card, EVP Charging Card (`*581#`) and RRA Enoti (`*562#`).
 - **+** adds your own: a name, a code that starts with `*` or `#` and ends with `#`, an optional note, and one of thirty symbols.
 - Tap a card for its details (Edit, Dial, Delete). Hold it for Pin, Edit and Delete.
 - Pin up to eight codes as tiles at the top, dialled in one tap. Rearrange in a pinned code's menu sets them wiggling so you can drag them into order.
 - On iOS 27, swipe a card from the left to pin it or from the right to delete it.
 
-Delete All Data brings back the four codes Buy came with.
+Delete All Data brings back the six codes Buy comes with.
 
 ## Transactions
 
