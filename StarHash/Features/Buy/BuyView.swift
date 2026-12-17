@@ -465,7 +465,7 @@ private struct ShortcutItem: View {
                 onDial()
             } label: {
                 Image(symbol: "phone.fill")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Color.callGlyph)
                     // The card's shape and height, so the two read as a pair.
                     .frame(width: 68, height: 68)
@@ -827,13 +827,23 @@ private struct ShortcutEditor: View {
     @State private var code: String
     @State private var detail: String
     @State private var symbol: String
-    /// The content's height, so the sheet opens as tall as what it shows.
+    /// The whole scroll's height, for its bounce (unused otherwise).
     @State private var height: CGFloat = 420
+    /// The sheet's height comes from these: the big title's, the
+    /// content's without the symbols, and the symbols' card's.
+    @State private var titleHeight: CGFloat = 66
+    @State private var baseHeight: CGFloat = 340
+    @State private var gridHeight: CGFloat = 0
     /// The grid of symbols, shown once the big symbol is tapped. No initial
     /// value here: the `@State` macro keeps it over the one `init` sets, so
     /// `-buySymbols` opened with the grid closed.
     @State private var choosesSymbol: Bool
+    /// Each symbol's taps, for its bounce.
+    @State private var taps: [String: Int] = [:]
+    /// The grid closing after a choice, waiting on the big symbol's turn.
+    @State private var closing: Task<Void, Never>?
     @State private var asksDelete = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Preferences.confirmDeletes) private var confirmDeletes: Bool
     @FocusState private var focused: Field?
 
@@ -863,16 +873,31 @@ private struct ShortcutEditor: View {
         !code.isEmpty && validCode == nil && code.hasSuffix("#")
     }
 
+    /// Between the fields and the symbols' card.
+    private static let gridGap: CGFloat = 14
+
+    /// The title, the content and, open, the symbols' card, with Beam's
+    /// 8pt margin.
+    private var sheetHeight: CGFloat {
+        titleHeight + baseHeight + 8 + (choosesSymbol ? gridHeight + Self.gridGap : 0)
+    }
+
     var body: some View {
         // Sized to what it shows, growing as the symbols open; scrolls only
         // when that is more than the screen (the largest text sizes), its
         // title collapsing between the two buttons as it does.
-        CollapsingSheetScroll(title: editing == nil ? "New Code" : "Edit Code", contentHeight: $height) {
+        let open = choosesSymbol
+        let slot = gridHeight + Self.gridGap
+        CollapsingSheetScroll(
+            title: editing == nil ? "New Code" : "Edit Code",
+            contentHeight: $height,
+            titleHeight: $titleHeight
+        ) {
             closeButton
         } trailing: {
             saveButton
         } content: {
-            VStack(spacing: 14) {
+            VStack(spacing: 0) {
                 // The symbol on the left, as tall as the three fields
                 // beside it.
                 HStack(alignment: .top, spacing: 12) {
@@ -881,13 +906,11 @@ private struct ShortcutEditor: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
 
-                if choosesSymbol {
-                    symbolGrid
-                        .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
-                }
+                symbolSlot
 
                 if showsCodeHint {
                     hint
+                        .padding(.top, 14)
                         .transition(.opacity)
                 }
 
@@ -900,24 +923,55 @@ private struct ShortcutEditor: View {
                             dismiss()
                         }
                     }
-                    .padding(.top, 10)
+                    .padding(.top, 24)
                 }
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)
             .padding(.bottom, 20)
+            // Everything but the symbols, worked out from the layout it was
+            // measured in (open or closed), so the two heights never jump
+            // while the card opens or closes.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height - (open ? slot : 0) } action: { baseHeight = $0 }
         }
+        // What moves stays drawn while the sheet's own edge catches up with
+        // it, rather than cut at the height it is going to.
+        .scrollClipDisabled()
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .sheetGlass(detents: [.height(height + 8)])
+        .modifier(EditorSheetHeight(height: sheetHeight))
         .deleteCodeDialog(isPresented: $asksDelete, asAlert: true) {
             guard let editing else { return }
             shortcuts.remove(editing)
             dismiss()
         }
-        .animation(.smooth(duration: 0.3), value: height)
         .animation(.smooth(duration: 0.2), value: showsCodeHint)
         .onAppear { if editing == nil { focused = .name } }
+        .onDisappear { closing?.cancel() }
+        #if DEBUG
+        // -buyChoose <symbol>: the symbols open, then <symbol> is chosen,
+        // to record the card opening, the turn and the card closing.
+        .task {
+            guard let option = DebugLaunch.value(after: "-buyChoose") else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            setChoosesSymbol(true)
+            try? await Task.sleep(for: .seconds(1.5))
+            choose(option)
+        }
+        #endif
+    }
+
+    /// The symbols opening and closing, the sheet's height with them.
+    private static let sheetSpring = Animation.smooth(duration: 0.42)
+
+    /// Opens or closes the symbols, the sheet growing or shrinking with them.
+    private func setChoosesSymbol(_ open: Bool) {
+        closing?.cancel()
+        guard open != choosesSymbol else { return }
+        focused = nil
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.25) : Self.sheetSpring) {
+            choosesSymbol = open
+        }
     }
 
     /// Keaser's: the title between a close button and the confirm one.
@@ -943,15 +997,12 @@ private struct ShortcutEditor: View {
     /// Change under it: a tap opens the grid of symbols, another closes it.
     private var symbolButton: some View {
         Button {
-            focused = nil
-            withAnimation(.smooth(duration: 0.3)) { choosesSymbol.toggle() }
+            setChoosesSymbol(!choosesSymbol)
         } label: {
             VStack(spacing: 0) {
                 Spacer(minLength: 8)
-                Image(symbol: symbol)
-                    .font(.system(size: 42, weight: .semibold))
-                    .foregroundStyle(Color.starhashPrimaryText)
-                    .contentTransition(.symbolEffect(.replace))
+                // A new choice turns the symbol over, like a coin, to it.
+                TurningSymbol(symbol: symbol)
                     .frame(height: 56)
                 Spacer(minLength: 8)
                 Text(choosesSymbol ? "Done" : "Change")
@@ -967,7 +1018,6 @@ private struct ShortcutEditor: View {
             .frame(maxHeight: .infinity)
             .starhashContainer(.sheetSurface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .animation(.snappy(duration: 0.2), value: symbol)
             .animation(.snappy(duration: 0.2), value: choosesSymbol)
         }
         .buttonStyle(PressScaleButtonStyle())
@@ -1013,41 +1063,48 @@ private struct ShortcutEditor: View {
             .starhashContainer(.sheetSurface, in: Capsule())
     }
 
-    /// Every symbol a code can wear, five to a row, in a card: a tap
-    /// chooses it, and the chosen one is ringed.
-    private var symbolGrid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 12) {
-            ForEach(ShortcutSymbols.all, id: \.self) { option in
-                let isChosen = option == symbol
-                Button {
-                    symbol = option
-                    // Closes once the ring has landed on the choice.
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(280))
-                        withAnimation(.smooth(duration: 0.3)) { choosesSymbol = false }
-                    }
-                } label: {
-                    Image(symbol: option)
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(Color.starhashPrimaryText)
-                        .frame(width: 48, height: 48)
-                        .background(Color.sheetChip.opacity(isChosen ? 1 : 0.55), in: Circle())
-                        .overlay {
-                            Circle()
-                                .strokeBorder(Color.starhashPrimaryText, lineWidth: isChosen ? 2 : 0)
-                                .padding(-4)
-                        }
-                        .frame(width: 56, height: 56)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.hapticPlain)
-                .accessibilityLabel(option.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " "))
-                .accessibilityAddTraits(isChosen ? .isSelected : [])
+    /// The symbols' card under the fields, always laid out so its height is
+    /// known, and shown by opening its slot: the card's edge comes down (or
+    /// goes up) with the sheet's, its symbols sharpening in (or blurring
+    /// away ahead of it), so nothing is ever drawn over anything else.
+    private var symbolSlot: some View {
+        let open = choosesSymbol
+        // Equatable, so the card is not built again as it opens or closes:
+        // only a new choice or a tap changes it.
+        return SymbolGrid(chosen: symbol, taps: taps, onChoose: choose)
+            .equatable()
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { gridHeight = $0 }
+            // Quicker than the sheet going out, so the symbols have gone
+            // before the button below passes them; in with it coming in.
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: open ? 0.35 : 0.16)) { card in
+                card
+                    .opacity(open ? 1 : 0)
+                    .blur(radius: open || reduceMotion ? 0 : 10)
+                    .scaleEffect(open || reduceMotion ? 1 : 0.94, anchor: .top)
             }
+            .frame(height: open ? gridHeight : 0, alignment: .top)
+            .mask(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.top, open ? Self.gridGap : 0)
+            .allowsHitTesting(open)
+            .accessibilityHidden(!open)
+    }
+
+    /// A symbol tapped: it hops and takes the ring, the big symbol turns
+    /// over to it, and as the turn lands the card closes.
+    private func choose(_ option: String) {
+        taps[option, default: 0] += 1
+        guard option != symbol else {
+            setChoosesSymbol(false)
+            return
         }
-        .padding(14)
-        .sheetCard()
-        .animation(.snappy(duration: 0.2), value: symbol)
+        symbol = option
+        closing?.cancel()
+        closing = Task {
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 380))
+            guard !Task.isCancelled else { return }
+            setChoosesSymbol(false)
+        }
     }
 
     private func save() {
@@ -1061,6 +1118,166 @@ private struct ShortcutEditor: View {
         // not outlive.
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
+    }
+}
+
+/// The editor's sheet at `height`, set again every frame as it animates: the
+/// sheet's edge and the content inside it run off the one animation, so
+/// they move as one. (Moving between two detents runs the system's own
+/// spring, which lands a frame or two apart from SwiftUI's.)
+private struct EditorSheetHeight: ViewModifier, Animatable {
+    var height: CGFloat
+
+    var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.sheetGlass(detents: [.height(height)])
+    }
+}
+
+/// Every symbol a code can wear, five to a row, in a card: a tap chooses
+/// it, and the chosen one is ringed.
+private struct SymbolGrid: View, Equatable {
+    let chosen: String
+    /// Each symbol's taps, for its hop.
+    let taps: [String: Int]
+    let onChoose: (String) -> Void
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.chosen == b.chosen && a.taps == b.taps
+    }
+
+    /// The symbols five to a row.
+    private static let rows: [[String]] = stride(from: 0, to: ShortcutSymbols.all.count, by: 5).map {
+        Array(ShortcutSymbols.all[$0 ..< min($0 + 5, ShortcutSymbols.all.count)])
+    }
+
+    var body: some View {
+        // Not lazy: a lazy grid drops the rows outside its frame the moment
+        // the slot starts to close, where every row should blur away.
+        // Rows close enough that the open sheet still fits under the
+        // status bar: past that the sheet stops while its content goes on
+        // growing, and the button below the card slides down.
+        Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            ForEach(Self.rows, id: \.self) { row in
+                GridRow {
+                    ForEach(row, id: \.self) { option in
+                        cell(option)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .sheetCard()
+        .animation(.snappy(duration: 0.2), value: chosen)
+    }
+
+    private func cell(_ option: String) -> some View {
+        let isChosen = option == chosen
+        return Button {
+            onChoose(option)
+        } label: {
+            Image(symbol: option)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(Color.starhashPrimaryText)
+                // A little hop under the finger.
+                .symbolEffect(.bounce.down, options: .speed(1.5), value: taps[option, default: 0])
+                .frame(width: 48, height: 48)
+                .background(Color.sheetChip.opacity(isChosen ? 1 : 0.55), in: Circle())
+                .overlay {
+                    Circle()
+                        .strokeBorder(Color.starhashPrimaryText, lineWidth: isChosen ? 2 : 0)
+                        .padding(-4)
+                }
+                .frame(width: 56, height: 56)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.hapticPlain)
+        .accessibilityLabel(option.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " "))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// The editor's big symbol. A new one turns it over like a coin about its
+/// upright: the old symbol turns away to its edge, the new one comes round
+/// from the other side, swelling a little, and rocks past and back as it
+/// lands. With Reduce Motion the two cross-fade.
+private struct TurningSymbol: View {
+    let symbol: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The turn's two faces: the symbol going and the one coming. Drawn
+    /// from here, never from `symbol`, so a new symbol never shows before
+    /// its turn has begun.
+    @State private var faces: Faces
+    @State private var turns = 0
+
+    private struct Faces: Equatable {
+        var from: String
+        var to: String
+    }
+
+    /// -1 as a turn starts, the old face square on; 0 at rest, the new
+    /// one square on. The faces swap at -0.5, edge on.
+    private struct Turn {
+        var turn: Double = 0
+        var scale: Double = 1
+    }
+
+    init(symbol: String) {
+        self.symbol = symbol
+        _faces = State(initialValue: Faces(from: symbol, to: symbol))
+    }
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                ZStack {
+                    glyph(faces.to)
+                        .id(faces.to)
+                        .transition(.opacity)
+                }
+                .animation(.easeInOut(duration: 0.2), value: faces)
+            } else {
+                KeyframeAnimator(initialValue: Turn(), trigger: turns) { value in
+                    let showsNew = value.turn > -0.5
+                    // Each face on its own half of the turn, so neither is
+                    // ever seen from behind (mirrored).
+                    let degrees = showsNew ? value.turn * 180 : (value.turn + 1) * 180
+                    glyph(showsNew ? faces.to : faces.from)
+                        .rotation3DEffect(.degrees(degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                        .scaleEffect(value.scale)
+                } keyframes: { _ in
+                    KeyframeTrack(\.turn) {
+                        MoveKeyframe(-1)
+                        // Away, quickening to its edge...
+                        CubicKeyframe(-0.5, duration: 0.13)
+                        // ...and round, a touch past square, and back.
+                        SpringKeyframe(0, duration: 0.55, spring: .init(response: 0.42, dampingRatio: 0.62))
+                    }
+                    KeyframeTrack(\.scale) {
+                        MoveKeyframe(1)
+                        CubicKeyframe(1.12, duration: 0.15)
+                        SpringKeyframe(1, duration: 0.5, spring: .init(response: 0.38, dampingRatio: 0.7))
+                    }
+                }
+            }
+        }
+        .onChange(of: symbol) { old, new in
+            faces = Faces(from: old, to: new)
+            turns += 1
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func glyph(_ name: String) -> some View {
+        Image(symbol: name)
+            .font(.system(size: 42, weight: .semibold))
+            .foregroundStyle(Color.starhashPrimaryText)
     }
 }
 

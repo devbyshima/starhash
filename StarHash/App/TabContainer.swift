@@ -8,6 +8,7 @@ import SwiftUI
 struct TabContainer: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.splashActive) private var splashActive
 
     @State private var visited: Set<AppTab> = []
 
@@ -34,10 +35,16 @@ struct TabContainer: View {
         .onChange(of: router.selectedTab, initial: true) { _, tab in visited.insert(tab) }
         // The other pages are built just after launch, out of sight, so
         // the first switch to one is not held up building it while the
-        // lens is moving.
-        .task {
-            try? await Task.sleep(for: .seconds(1))
-            visited.formUnion(AppTab.allCases)
+        // lens is moving: once the splash has gone, and one at a time, so
+        // no frame waits on more than one page.
+        .task(id: splashActive) {
+            guard !splashActive else { return }
+            try? await Task.sleep(for: .seconds(0.6))
+            for tab in AppTab.allCases where !visited.contains(tab) {
+                guard !Task.isCancelled else { return }
+                visited.insert(tab)
+                try? await Task.sleep(for: .seconds(0.2))
+            }
         }
     }
 

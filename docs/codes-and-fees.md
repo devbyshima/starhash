@@ -31,7 +31,7 @@ StarHash only dials a recipient it can pay: a sender whose number is masked in a
 
 ## Buy's codes
 
-Buy comes with four codes. Each opens a menu that asks for the amount and your PIN, so Buy's dials are not logged in Transactions.
+Buy comes with six codes. Each opens a menu on the network, which asks for anything it needs (an amount, your PIN), so Buy's dials are not logged in Transactions.
 
 | Code | What it does |
 | --- | --- |
@@ -39,8 +39,10 @@ Buy comes with four codes. Each opens a menu that asks for the amount and your P
 | `*182*7*2#` | Cash out: start a withdrawal, which MTN asks for before an agent's prompt |
 | `*182*3*8#` | Airport parking: pay a Kigali airport parking ticket |
 | `*182*2*6#` | MTN Virtual Card: top up, offload or see MoMo's virtual card |
+| `*581#` | EVP Charging Card |
+| `*562#` | RRA Enoti |
 
-These are MTN codes, shown whichever wallet you use. You can add your own: a code must start with `*` or `#`, end with `#`, and hold only digits, `*` and `#`.
+The `*182#` codes are MTN's, shown whichever wallet you use. A list saved before a default was added gets it once, at the end; one you delete stays deleted. You can add your own: a code must start with `*` or `#`, end with `#`, and hold only digits, `*` and `#`.
 
 ## Fees
 

@@ -109,4 +109,26 @@ struct TransactionFileTests {
         #expect(store.transactions.isEmpty)
         #expect(file.saved == nil)
     }
+
+    /// Returning to the foreground skips reading the file when it holds just
+    /// what the store last read or wrote, and reads it when anything else
+    /// (the Process Carrier SMS action) has written it since.
+    @Test func theJSONFileIsReadAgainOnlyOnceSomethingElseWritesIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "transactions.json")
+        let store = StarHashStore(fileURL: url)
+        store.add(Self.pending())
+        let file = JSONTransactionFile(url: url)
+        #expect(file.mayHaveChanged())
+        _ = file.read()
+        #expect(!file.mayHaveChanged())
+
+        // Another writer, as the automation's: the store reads it in.
+        JSONTransactionFile(url: url).write([Self.pending(), Self.pending(700, at: Self.noon.addingTimeInterval(60))])
+        #expect(file.mayHaveChanged())
+        store.reloadFromDisk()
+        #expect(store.transactions.map(\.amount) == [700, 5_000])
+    }
 }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- A classic handset, StarHash's own drawing on Keyline's 24 grid: its ends
+  square to the handle's curve, the inside corners rounded, set a little
+  up and right of the middle so its weight (low and left) sits centred. -->
+  <path d="M5.677 0.9636L5.677 0.9636L7.515 1.146C9.012 1.295 10.1 2.629 9.956 4.125L9.821 5.48C9.729 6.406 9.175 7.209 8.361 7.63C7.667 7.989 7.347 8.807 7.613 9.542C8.764 12.72 11.28 15.24 14.46 16.38C15.2 16.65 16.01 16.33 16.37 15.64C16.79 14.82 17.59 14.27 18.52 14.18L19.87 14.04C21.37 13.9 22.7 14.99 22.85 16.48L23.04 18.32C23.19 19.82 22.09 21.15 20.6 21.3L19.24 21.44C19.06 21.45 18.88 21.45 18.71 21.44L18.52 21.43C10.36 21.54 3.441 15.37 2.63 7.207C2.568 6.579 2.545 5.964 2.561 5.361L2.557 5.199C2.546 5.058 2.548 4.911 2.563 4.759L2.63 4.081L2.698 3.404C2.847 1.907 4.18 0.8148 5.677 0.9636Z" fill="currentColor"/>
+</svg>

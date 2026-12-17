@@ -61,4 +61,23 @@ struct AmountInputTests {
         #expect(input.apply(.digit(7)) == true)
         #expect(input.value == .max)
     }
+
+    @Test(arguments: [
+        ("5000", 5_000), ("5,000", 5_000), ("RWF 5,000", 5_000), ("5 000 Frw", 5_000),
+        ("5,000.00", 5_000), ("5.000", 5_000), ("1'250'000", 1_250_000), ("  35000\n", 35_000),
+        ("5\u{202F}000", 5_000), ("Frw5000", 5_000), ("12,50", 12),
+    ])
+    func pastedAmounts(text: String, value: Int) {
+        #expect(AmountInput(pasted: text)?.value == value)
+    }
+
+    @Test(arguments: ["", "abc", "0", "0.00", "-500", "5,000 for lunch", "0788123456", "99999999999999999999", "Pay 5k"])
+    func pastedNonAmounts(text: String) {
+        #expect(AmountInput(pasted: text) == nil)
+    }
+
+    @Test func pastedAmountOverTheCeilingIsTurnedAway() {
+        #expect(AmountInput(pasted: "1,001", maximum: 1_000) == nil)
+        #expect(AmountInput(pasted: "1,000", maximum: 1_000)?.value == 1_000)
+    }
 }

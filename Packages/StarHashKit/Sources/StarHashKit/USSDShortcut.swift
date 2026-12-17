@@ -36,8 +36,9 @@ public struct USSDShortcut: Codable, Hashable, Identifiable, Sendable {
         isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
     }
 
-    /// The codes StarHash comes with, MTN MoMo's and MTN's. Fixed ids, so
-    /// one edited or deleted stays that way.
+    /// The codes StarHash comes with: MTN MoMo's and MTN's, then two
+    /// services' own short codes. Fixed ids, so one edited or deleted stays
+    /// that way.
     public static let defaults: [USSDShortcut] = [
         USSDShortcut(
             id: UUID(uuidString: "5E2A7C1E-0001-4000-8000-000000000001")!,
@@ -66,6 +67,18 @@ public struct USSDShortcut: Codable, Hashable, Identifiable, Sendable {
             code: "*182*2*6#",
             detail: "Top up, offload or see MoMo's virtual card",
             symbol: "creditcard.fill"
+        ),
+        USSDShortcut(
+            id: UUID(uuidString: "5E2A7C1E-0006-4000-8000-000000000006")!,
+            name: "EVP Charging Card",
+            code: "*581#",
+            symbol: "bolt.fill"
+        ),
+        USSDShortcut(
+            id: UUID(uuidString: "5E2A7C1E-0007-4000-8000-000000000007")!,
+            name: "RRA Enoti",
+            code: "*562#",
+            symbol: "building.columns.fill"
         ),
     ]
 

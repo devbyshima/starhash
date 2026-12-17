@@ -587,10 +587,12 @@ public final class StarHashStore {
     // MARK: Disk
 
     /// Reads the file again (the app calls this on returning to the
-    /// foreground). A file that cannot be decoded is moved aside rather than
-    /// overwritten, so it can still be recovered.
+    /// foreground), unless it is known to hold just what is in memory, as
+    /// at launch, just after it was read. A file that cannot be decoded is
+    /// moved aside rather than overwritten, so it can still be recovered.
     public func reloadFromDisk() {
         guard let file else { return }
+        if hasReadFile, !file.mayHaveChanged() { return }
         switch file.read() {
         case .missing:
             settleSealed()

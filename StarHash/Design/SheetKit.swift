@@ -156,7 +156,9 @@ extension SheetHeader where Trailing == EmptyView {
 /// sheet sized to what it shows passes `contentHeight`, which reports the
 /// title and content's whole height for its `.height` detent; it then
 /// scrolls only when that is more than the screen, at the largest text
-/// sizes, and never bounces while it fits.
+/// sizes, and never bounces while it fits. A sheet that works out its
+/// height from parts of its content (Buy's code editor, with its symbols
+/// open or closed) passes `titleHeight` too.
 struct CollapsingSheetScroll<Leading: View, Trailing: View, Content: View>: View {
     let title: String
     /// The small title's two lines, as the reference sets them: a grey
@@ -165,6 +167,7 @@ struct CollapsingSheetScroll<Leading: View, Trailing: View, Content: View>: View
     let smallCaption: String?
     let smallTitle: String?
     let contentHeight: Binding<CGFloat>?
+    let titleHeightOut: Binding<CGFloat>?
     let leading: Leading
     let trailing: Trailing
     let content: Content
@@ -179,6 +182,7 @@ struct CollapsingSheetScroll<Leading: View, Trailing: View, Content: View>: View
         smallCaption: String? = nil,
         smallTitle: String? = nil,
         contentHeight: Binding<CGFloat>? = nil,
+        titleHeight: Binding<CGFloat>? = nil,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder content: () -> Content
@@ -187,6 +191,7 @@ struct CollapsingSheetScroll<Leading: View, Trailing: View, Content: View>: View
         self.smallCaption = smallCaption
         self.smallTitle = smallTitle
         self.contentHeight = contentHeight
+        self.titleHeightOut = titleHeight
         self.leading = leading()
         self.trailing = trailing()
         self.content = content()
@@ -204,7 +209,10 @@ struct CollapsingSheetScroll<Leading: View, Trailing: View, Content: View>: View
         ScrollView {
             VStack(spacing: 0) {
                 bigTitle
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = max($0, 1) }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                        titleHeight = max($0, 1)
+                        titleHeightOut?.wrappedValue = $0
+                    }
                 content
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight?.wrappedValue = $0 }
@@ -339,6 +347,7 @@ extension CollapsingSheetScroll where Leading == EmptyView, Trailing == EmptyVie
         smallCaption: String? = nil,
         smallTitle: String? = nil,
         contentHeight: Binding<CGFloat>? = nil,
+        titleHeight: Binding<CGFloat>? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.init(
@@ -346,6 +355,7 @@ extension CollapsingSheetScroll where Leading == EmptyView, Trailing == EmptyVie
             smallCaption: smallCaption,
             smallTitle: smallTitle,
             contentHeight: contentHeight,
+            titleHeight: titleHeight,
             leading: { EmptyView() },
             trailing: { EmptyView() },
             content: content
