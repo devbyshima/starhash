@@ -17,6 +17,8 @@ A version's section starts as `Unreleased` when its release branch is cut and ge
 - Checking your balance with Pay's Balance button now teaches Siri Suggestions and Spotlight when you check it, so they can suggest Check Balance at the times you usually do.
 - Request in Bulk. On Request's sheet, choose several people nearby or on StarHash, up to 10, give each their own amount (everyone starts at the amount typed), and send them all at once. The Requests page shows them together on one card, with how much has come in of the total. Remind asks the people still waiting again, at most once a day; a request you sent anyone has Remind too.
 - Split large payments, a new setting under Pay & Buy, off until you turn it on. A MoMo to MoMo payment that costs less in parts is then sent as a few smaller ones: 300,000 as two of 150,000 costs 500 in fees rather than 1,500. Pay shows the parts and what they cost against one payment, and dials one part at a time, each with its own PIN, showing whether each is waiting for its SMS or confirmed; the whole amount can still go as one payment. Each part is its own transaction, marked Part 1 of 2 in Transactions, with the whole payment on its page.
+- Hold the amount on Pay for Copy and Paste. Copy puts the plain number (`35000`); Paste takes `35000`, `35,000`, `RWF 35,000` or `35,000.00`, and shakes at anything else, such as a phone number.
+- Buy comes with two more codes, EVP Charging Card (`*581#`) and RRA Enoti (`*562#`), added once to the codes you already have.
 
 ### Changed
 
@@ -34,6 +36,10 @@ A version's section starts as `Unreleased` when its release branch is cut and ge
 - Transactions, Settings and Buy do less work as you use them: Transactions no longer regroups your whole history each time you open and close a payment, typing the other SIM's number no longer redraws all of Settings at each digit, and dragging a pinned code moves just that tile rather than redrawing all of Buy.
 - When you pay someone again or scan their code, the top of Pay says who you are paying, their photo over "Pay Ariane", with a close button that goes back to paying anyone, where a small label sat under the amount.
 - The notes on which SIM dials and on your name on StarHash are redrawn as a picture, a short bold title and one button, under a small title at the top.
+- The amount on Pay is bigger, and shrinks only as far as a long amount needs.
+- Choosing a code's symbol on Buy flips it over, then the symbols fold away smoothly, with the sheet's buttons staying put.
+- The phone on Buy's call buttons is a cleaner handset.
+- StarHash opens with its whole launch animation, where it often showed only the finished mark, and gets to Pay a little sooner.
 
 ## [1.0.0] - Unreleased
 
