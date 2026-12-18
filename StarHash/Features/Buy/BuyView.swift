@@ -657,19 +657,89 @@ struct PinnedLayout: Layout {
 extension View {
     /// A swipe in from the left pins a code, as a swipe from the right
     /// deletes it. iOS 27 and later; the context menu pins on earlier ones.
-    @ViewBuilder
     func buySwipeToPin(_ onPin: @escaping () -> Void) -> some View {
+        modifier(BuySwipeToPin(onPin: onPin))
+    }
+}
+
+private struct BuySwipeToPin: ViewModifier {
+    let onPin: () -> Void
+
+    /// The row's width, which tells an armed full swipe from a long drag.
+    @State private var rowWidth: CGFloat = 0
+
+    func body(content: Content) -> some View {
         if #available(iOS 27.0, *) {
-            swipeActions(edge: .leading, allowsFullSwipe: true) {
-                Button(action: onPin) {
-                    Image(symbol: "pin.fill")
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    Button(action: onPin) {
+                        FullSwipeGlyph(symbol: "pin.fill", rowWidth: rowWidth)
+                    }
+                    .tint(Color.starhashSystemTint)
+                    .accessibilityLabel("Pin")
                 }
-                .tint(Color.starhashSystemTint)
-                .accessibilityLabel("Pin")
-            }
         } else {
-            self
+            content
         }
+    }
+}
+
+/// Pin's glyph in its swipe button: centred while the button grows with the
+/// finger, then at the button's end by the row once a full swipe is armed
+/// (the haptic) and the button stretches across the row, as the system moves
+/// Delete's trash to the row's side of its button. The system leaves a
+/// leading action's glyph in the middle of the stretched button.
+///
+/// The system resizes the button a frame at a time, so the glyph's move is
+/// animated here rather than left to follow the button: it glides between
+/// the middle and the end over the system's own fifth of a second.
+private struct FullSwipeGlyph: View {
+    let symbol: String
+    let rowWidth: CGFloat
+
+    @State private var isArmed = false
+
+    /// The button's width as a share of the row's past which the swipe is
+    /// armed, measured on iOS 27.2 with both edges: a drag arms the full
+    /// swipe with the button at about 0.72 of the row, and the button then
+    /// widens past 0.9; drawn back, it stays armed down to about 0.75.
+    private static let armedShare: CGFloat = 0.74
+
+    var body: some View {
+        let armedWidth = rowWidth * Self.armedShare
+        FullSwipeGlyphLayout(toEnd: isArmed ? 1 : 0) {
+            Image(symbol: symbol)
+        }
+        .onGeometryChange(for: Bool.self) { proxy in
+            armedWidth > 0 && proxy.size.width > armedWidth
+        } action: { armed in
+            withAnimation(.smooth(duration: 0.2)) { isArmed = armed }
+        }
+    }
+}
+
+/// Places the glyph `toEnd` of the way from the button's middle to the
+/// centre of its rounded end by the row, reckoned from the button's size in
+/// each frame, so the glyph keeps up with the button while it glides.
+private struct FullSwipeGlyphLayout: Layout {
+    var toEnd: CGFloat
+
+    var animatableData: CGFloat {
+        get { toEnd }
+        set { toEnd = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let glyph = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: proposal.width ?? glyph.width, height: proposal.height ?? glyph.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let glyph = subviews.first else { return }
+        let end = max(bounds.midX, bounds.maxX - bounds.height / 2)
+        let x = bounds.midX + (end - bounds.midX) * toEnd
+        glyph.place(at: CGPoint(x: x, y: bounds.midY), anchor: .center, proposal: .unspecified)
     }
 }
 
