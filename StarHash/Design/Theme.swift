@@ -199,6 +199,11 @@ extension Color {
     /// muted grey, since the system's white knob would vanish on the near
     /// white (4:1 against the knob).
     static let starhashSwitchOn = Color(light: .brandInk, dark: .brandPaperMuted)
+    /// The accent under a glyph the system always draws white: a swipe
+    /// action other than a delete (Buy's Pin) and a map marker's balloon.
+    /// The near black in light mode and the muted grey in dark, as a
+    /// switch is, since the white glyph vanished on the near white.
+    static let starhashSystemTint = Color(light: .brandInk, dark: .brandPaperMuted)
 
     /// The StarHash mark's star, drawn bare: the accent.
     static let starhashMarkGlyph = SurfaceColor(light: .brandInk, dark: .brandPaper)

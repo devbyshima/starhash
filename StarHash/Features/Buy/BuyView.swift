@@ -664,7 +664,7 @@ extension View {
                 Button(action: onPin) {
                     Image(symbol: "pin.fill")
                 }
-                .tint(Color.starhashInk)
+                .tint(Color.starhashSystemTint)
                 .accessibilityLabel("Pin")
             }
         } else {

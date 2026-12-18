@@ -41,6 +41,10 @@ A version's section starts as `Unreleased` when its release branch is cut and ge
 - The phone on Buy's call buttons is a cleaner handset.
 - StarHash opens with its whole launch animation, where it often showed only the finished mark, and gets to Pay a little sooner.
 
+### Fixed
+
+- In dark mode, the pin you swipe a code on Buy to, and the marker on a payment's map, show their white glyph again: both were white on near white, and are grey there now.
+
 ## [1.0.0] - Unreleased
 
 The first release: pay with MTN MoMo or Airtel Money without typing USSD codes, and keep every payment in one place.
