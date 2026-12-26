@@ -617,45 +617,15 @@ struct RecipientPickerView: View {
         .accessibilityLabel("Loading contacts")
     }
 
-    /// The amount being paid, in a glass bar floating at the bottom,
-    /// riding up with the keyboard. Paying is a tap on the number, code or
-    /// person above, so the bar only states the total, large: what the
-    /// iPhone's call prompt will ask to approve.
+    /// Paying is a tap on the number, code or person above, so the bar only
+    /// states the total, riding up with the keyboard.
     private var totalBar: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("Total:")
-                .font(PickerType.totalLabel)
-                .foregroundStyle(Color.starhashPrimaryText)
-                .lineLimit(1)
-                // A long amount shrinks before the label does.
-                .layoutPriority(1)
-            Spacer(minLength: 8)
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(Money.format(amount))
-                    .font(PickerType.totalAmount)
-                    .foregroundStyle(Color.starhashPrimaryText)
-                Text(Money.currency)
-                    .font(PickerType.totalCurrency)
-                    .foregroundStyle(Color.sheetSecondaryText)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-        }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 14)
-        .frame(minHeight: 72)
-        // Liquid Glass, as it floats over the list scrolling under it,
-        // lifted by a soft shadow so it parts from the pale page in light
-        // mode.
-        .starhashGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), tint: .clear)
-        .shadow(color: .floatingShadow, radius: 18, y: 6)
-        .padding(.horizontal, 16)
-        // Level with the tab bar it takes the place of: its foot as far
-        // from the screen's.
-        .padding(.bottom, floatingBarBottom)
-        .starhashReadableWidth()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Total \(Money.formatWithCurrency(amount))")
+        PickerTotalBar(amount: amount)
+            .padding(.horizontal, 16)
+            // Level with the tab bar it takes the place of: its foot as far
+            // from the screen's.
+            .padding(.bottom, floatingBarBottom)
+            .starhashReadableWidth()
     }
 
     // MARK: Building blocks
@@ -769,7 +739,7 @@ struct RecipientPickerView: View {
 
 /// A section's label (Recent, Contacts and the others): uppercase, tracked
 /// and grey, with nothing behind it.
-private struct PickerBand: View {
+struct PickerBand: View {
     let title: String
 
     var body: some View {
@@ -783,6 +753,47 @@ private struct PickerBand: View {
             .padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The amount being paid, in a glass bar floating at the bottom of the
+/// recipient page: the total alone, large, what the iPhone's call prompt
+/// will ask to approve.
+struct PickerTotalBar: View {
+    let amount: Int
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("Total:")
+                .font(PickerType.totalLabel)
+                .foregroundStyle(Color.starhashPrimaryText)
+                .lineLimit(1)
+                // A long label ("Igiteranyo:") shrinks to leave the amount
+                // whole.
+                .minimumScaleFactor(0.5)
+            Spacer(minLength: 8)
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(Money.format(amount))
+                    .font(PickerType.totalAmount)
+                    .foregroundStyle(Color.starhashPrimaryText)
+                Text(Money.currency)
+                    .font(PickerType.totalCurrency)
+                    .foregroundStyle(Color.sheetSecondaryText)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .layoutPriority(1)
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
+        .frame(minHeight: 72)
+        // Liquid Glass, as it floats over the list scrolling under it,
+        // lifted by a soft shadow so it parts from the pale page in light
+        // mode.
+        .starhashGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), tint: .clear)
+        .shadow(color: .floatingShadow, radius: 18, y: 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Total \(Money.formatWithCurrency(amount))")
     }
 }
 
@@ -904,32 +915,9 @@ struct RecipientRow: View {
             if !longPressed { action() }
             longPressed = false
         } label: {
-            HStack(spacing: 12) {
+            RecipientRowLabel(title: Text(styledTitle), subtitle: subtitle) {
                 RecipientTile(tile: tile, size: 44)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(styledTitle)
-                        .font(PickerType.rowName)
-                        .foregroundStyle(Color.starhashPrimaryText)
-                        .lineLimit(1)
-                    Text(catalog: subtitle)
-                        .font(PickerType.rowDetail)
-                        .foregroundStyle(Color.sheetSecondaryText)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
             }
-            // Flat on the page, in line with the section labels.
-            .padding(.horizontal, 22)
-            .padding(.vertical, 8)
-            // A line under the row from where its words start to where the
-            // row's content ends: past the tile and its gap, in from the
-            // edge as far as the row is.
-            .overlay(alignment: .bottom) {
-                SheetDivider()
-                    .padding(.leading, 22 + 44 + 12)
-                    .padding(.trailing, 22)
-            }
-            .contentShape(Rectangle())
             // On the label, inside the button: a gesture on the button
             // itself would rank below its tap and never be heard.
             .gesture(
@@ -960,6 +948,47 @@ struct RecipientRow: View {
                 Button("Show contact details", action: onLongPress)
             }
         }
+    }
+}
+
+/// What a recipient's row shows: the tile, the name and a grey line under
+/// it. Onboarding's lists draw theirs with it too.
+struct RecipientRowLabel<Tile: View>: View {
+    let title: Text
+    let subtitle: String
+    /// The line under the row, between it and the next.
+    var showsDivider = true
+    @ViewBuilder var tile: Tile
+
+    var body: some View {
+        HStack(spacing: 12) {
+            tile
+            VStack(alignment: .leading, spacing: 3) {
+                title
+                    .font(PickerType.rowName)
+                    .foregroundStyle(Color.starhashPrimaryText)
+                    .lineLimit(1)
+                Text(catalog: subtitle)
+                    .font(PickerType.rowDetail)
+                    .foregroundStyle(Color.sheetSecondaryText)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+        }
+        // Flat on the page, in line with the section labels.
+        .padding(.horizontal, 22)
+        .padding(.vertical, 8)
+        // A line under the row from where its words start to where the
+        // row's content ends: past the tile and its gap, in from the edge
+        // as far as the row is.
+        .overlay(alignment: .bottom) {
+            if showsDivider {
+                SheetDivider()
+                    .padding(.leading, 22 + 44 + 12)
+                    .padding(.trailing, 22)
+            }
+        }
+        .contentShape(Rectangle())
     }
 }
 

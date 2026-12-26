@@ -254,7 +254,7 @@ private struct ScannerCapsule: ViewModifier {
 }
 
 /// The four corners of the viewfinder, each a rounded L.
-private struct ViewfinderCorners: Shape {
+struct ViewfinderCorners: Shape {
     func path(in rect: CGRect) -> Path {
         let length = rect.width * 0.18
         let radius: CGFloat = 32

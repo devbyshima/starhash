@@ -117,27 +117,33 @@ private struct CodePicture: Transferable {
     }
 }
 
-/// The scanner's My Code: the owner's code as the voxel tree on the sheet
-/// itself, turning into the QR code at a tap, with Share under it; or,
-/// before they have given their number, a field for it.
+/// The scanner's My Code: the owner's code on the sheet itself, which a tap
+/// stands up as the voxel tree, with Share under it; or, before they have
+/// given their number, the fields for it, the code filling in as they type.
 struct MyCodeSheet: View {
     @Environment(Owner.self) private var owner
     @State private var height: CGFloat = 0
+    @State private var typing = CodeTyping()
 
     private var recipient: Recipient? { owner.codeRecipient }
 
     var body: some View {
         VStack(spacing: 18) {
             SheetHeader("My Code")
+            // Small until the number is in, so the fields fit over the
+            // keyboard under it.
+            OwnerCodeView(typing: typing)
+                .frame(maxWidth: recipient != nil ? 320 : 168)
             if let recipient {
-                QRTreeView(text: PaymentQR.link(for: recipient, photoID: AppEnvironment.serverSync.sharedPhotoID).absoluteString)
-                    .frame(maxWidth: 320)
                 MyCodeShareButton(recipient: recipient)
                     .buttonStyle(.sheetPrimary)
             } else {
-                ProfileFields(onSheet: true)
+                ProfileFields(onSheet: true, typing: $typing)
             }
         }
+        .animation(.smooth(duration: 0.3), value: recipient == nil)
+        // The fields go once the number is in, and the keyboard with them.
+        .onChange(of: recipient == nil) { typing.field = nil }
         .padding(.horizontal, 20)
         .padding(.bottom, 20)
         .sheetHeight($height)
@@ -150,6 +156,8 @@ struct MyCodeSheet: View {
 struct ProfileFields: View {
     /// In a sheet's card rather than on the page.
     var onSheet = false
+    /// On clear Liquid Glass, as onboarding's screens are.
+    var onGlass = false
     /// The name's field too; Profile types the name large in its header.
     var showsName = true
     /// The number in the middle of its field, with no symbol, as Profile
@@ -157,6 +165,8 @@ struct ProfileFields: View {
     var centred = false
     /// The other SIM's number beside it, on Profile when the owner has two.
     var showsOtherSIM = false
+    /// Told what is typed, for the code beside it (`OwnerCodeView`).
+    var typing: Binding<CodeTyping>?
 
     @Environment(Owner.self) private var owner
     @FocusState private var focus: Field?
@@ -187,7 +197,7 @@ struct ProfileFields: View {
             .textInputAutocapitalization(.words)
             .submitLabel(.next)
             .onSubmit { focus = .number }
-            .modifier(ProfileFieldBackground(onSheet: onSheet, outlined: centred))
+            .modifier(ProfileFieldBackground(onSheet: onSheet, outlined: centred, onGlass: onGlass))
             }
 
             // With two SIMs, both numbers side by side in one capsule, a
@@ -200,10 +210,10 @@ struct ProfileFields: View {
                         .frame(width: 1, height: 28)
                     otherField
                 }
-                .modifier(ProfileFieldBackground(onSheet: onSheet, outlined: centred))
+                .modifier(ProfileFieldBackground(onSheet: onSheet, outlined: centred, onGlass: onGlass))
             } else {
                 numberField
-                    .modifier(ProfileFieldBackground(onSheet: onSheet, outlined: centred))
+                    .modifier(ProfileFieldBackground(onSheet: onSheet, outlined: centred, onGlass: onGlass))
             }
 
             if let problem {
@@ -215,6 +225,12 @@ struct ProfileFields: View {
         }
         .animation(.smooth(duration: 0.2), value: problem)
         .animation(.smooth(duration: 0.2), value: otherProblem)
+        .onChange(of: focus) { _, focus in
+            guard let typing else { return }
+            // Profile's own name field says when it has the keyboard.
+            if focus == nil, !showsName, typing.wrappedValue.field == .name { return }
+            withAnimation(.smooth(duration: 0.35)) { typing.wrappedValue.field = focus.map { $0 == .name ? .name : .number } }
+        }
         .sensoryFeedback(.error, trigger: owner.isDefaultNumber(draftOther) || owner.isOtherNumber(draftNumber)) { _, repeated in repeated }
         .onAppear {
             if draftNumber.isEmpty, let saved = owner.defaultSIM { draftNumber = saved.formattedDestination }
@@ -241,6 +257,7 @@ struct ProfileFields: View {
             // number is in and it is right: the number pad, which has no
             // return key, goes by itself.
             if owner.setNumber(typed), Recipient.ownNumber(old) == nil, problem == nil { dismissKeyboard() }
+            typing?.wrappedValue.number = typed
         }
     }
 
@@ -309,14 +326,18 @@ struct ProfileFields: View {
 
 /// A field's box: a sheet's card in a sheet; on Profile, outlined as
 /// Settings' cards and a transaction's details are (a line round it, the
-/// page's colour inside); elsewhere on a page, the cards' solid fill.
+/// page's colour inside); on onboarding, glass; elsewhere on a page, the
+/// cards' solid fill.
 private struct ProfileFieldBackground: ViewModifier {
     let onSheet: Bool
     var outlined = false
+    var onGlass = false
 
     func body(content: Content) -> some View {
         if onSheet {
             content.sheetCard(radius: 29)
+        } else if onGlass {
+            content.onboardingGlass(in: Capsule(), interactive: true)
         } else if outlined {
             content.starhashOutlinedTile(in: Capsule())
         } else {

@@ -52,6 +52,54 @@ public enum PaymentQR {
         return components.url!
     }
 
+    /// The owner's code while what it holds is being typed.
+    public struct Draft: Hashable, Sendable {
+        /// What the code holds: the real link once the number is whole.
+        public var text: String
+        /// How much of it is in, from 0 to 1.
+        public var share: Double
+        /// The tree on it: a branch to each digit, as big as the name is long.
+        public var tree: OwnerTree
+        public var isWhole: Bool { share == 1 }
+    }
+
+    /// The code as far as `typed` goes (nil before the field is touched),
+    /// `saved` being the number kept, which `typed` is when it is whole.
+    ///
+    /// Until then every digit of the number and every letter of the name
+    /// puts more of it in and changes its text, which is as long as the real
+    /// one, so the code keeps its size, and is nobody's: the number is under
+    /// another name, its first digit is no phone number's and it is never
+    /// all there, so no scanner reads who to pay in it.
+    public static func draft(number typed: String?, saved: Recipient?, name: String, photoID: UUID? = nil) -> Draft {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let saved, typed == nil || typed.flatMap(Recipient.ownNumber)?.destination == saved.destination {
+            return Draft(text: link(for: saved, photoID: photoID).absoluteString, share: 1, tree: OwnerTree(number: saved.destination, name: name))
+        }
+        var digits = (typed ?? "").filter(\.isASCIIDigit)
+        // Rwanda's own code goes, and until it is all there it says nothing
+        // of the number.
+        for code in ["00250", "250"] {
+            if digits.hasPrefix(code) {
+                digits = String(digits.dropFirst(code.count))
+                if !digits.isEmpty, !digits.hasPrefix("0") { digits = "0" + digits }
+                break
+            } else if digits.count > 1 || digits == "2", code.hasPrefix(digits) {
+                digits = ""
+            }
+        }
+        digits = String(digits.prefix(9))
+        let disguised = ("9" + digits.dropFirst()).padding(toLength: 10, withPad: "0", startingAt: 0)
+        let text = link(for: Recipient(name: name, destination: disguised, kind: .phone), photoID: photoID).absoluteString
+        // The number is most of it, a tenth to a digit; a name takes up to
+        // three tenths of what is left, its first letters the most.
+        let share = 1 - (1 - Double(digits.count) / 10) * (1 - 0.3 * (1 - pow(0.85, Double(name.count))))
+        return Draft(
+            text: text.replacingOccurrences(of: "?to=", with: "?no="), share: share,
+            tree: OwnerTree(number: digits, name: name)
+        )
+    }
+
     /// Who a scanned code says to pay, or nil when it says nothing StarHash
     /// can pay (a website, a Wi-Fi code, a masked number).
     public static func parse(_ text: String) -> PaymentRequest? {

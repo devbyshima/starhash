@@ -8,6 +8,8 @@ import SwiftUI
 /// Paste in the system's menu, as Calculator's display does.
 struct PayAmountDisplay: View {
     let amount: Int
+    /// To four digits; onboarding's keypad has less room over it.
+    var size: CGFloat = 112
     /// Bumped each time Pay is tapped with nothing typed: the amount shakes
     /// from side to side, as the reference's does.
     var shakes = 0
@@ -24,11 +26,11 @@ struct PayAmountDisplay: View {
         // A copy the keyframes' closure can take with it.
         let reduceMotion = reduceMotion
         Text(Money.format(amount))
-            .font(.starhashNumber(128, weight: .bold, relativeTo: .largeTitle))
+            .font(.starhashNumber(size, weight: .bold, relativeTo: .largeTitle))
             .contentTransition(.numericText(value: Double(amount)))
             .foregroundStyle(amount == 0 ? Color.payPlaceholderText : Color.payPrimaryText)
             .lineLimit(1)
-            // As big as the line allows: 128pt to four digits, then down
+            // As big as the line allows: `size` to four digits, then down
             // to fit, so "10,000,000" at the largest text sizes still fits.
             .minimumScaleFactor(0.2)
             .padding(.horizontal, StarHashMetrics.screenPadding)

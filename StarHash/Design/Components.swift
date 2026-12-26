@@ -240,7 +240,12 @@ extension DetailRow where Value == Text {
     /// A row with words for its value; `numeric` sets them as a number.
     init(_ label: String, _ value: String, numeric: Bool = false) {
         self.label = label
-        self.value = Text(catalog: value)
+        self.value = Self.words(value, numeric: numeric)
+    }
+
+    /// The value as such a row sets it.
+    static func words(_ value: String, numeric: Bool = false) -> Text {
+        Text(catalog: value)
             .font(numeric ? .starhashNumber(17, relativeTo: .body) : .starhash(.body, weight: .medium))
             .foregroundStyle(Color.starhashSecondaryText)
     }

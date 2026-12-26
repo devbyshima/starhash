@@ -6,12 +6,10 @@ import SwiftUI
 /// number is asked for next, for their own QR code only: dialling never
 /// needs it, since the call goes out from the SIM in the phone.)
 ///
-/// Laid out as Beam's "find your Mac" step, so it reads as one of the reel's
-/// family: the symbol in its pulse rings in the middle, the words low, the
-/// choices (each with its carrier's logo) and Continue under them, and the
-/// glow at the bottom edge. As a carrier is picked its logo takes the
-/// symbol's place and the rings pulse round it, in the carrier's own
-/// colours. The choices keep their logos' colours too.
+/// Two cards, grey until one is chosen: its logo takes its colour, the card
+/// fills with the accent, a ring in the carrier's colour runs out from it,
+/// and the balance code under them, on glass, is written again for that
+/// carrier.
 ///
 /// Also shown on its own, to an install that finished onboarding before
 /// this page existed.
@@ -19,106 +17,73 @@ struct OnboardingWalletPage: View {
     let onDone: () -> Void
 
     @Environment(Owner.self) private var owner
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @State private var choice: Recipient.Network?
-
-    private var tint: Color { OnboardingPalette.tint }
-    /// The rings: the accent until a carrier is chosen, then its ring colour.
-    private var ringTint: Color { choice?.ringColor ?? tint }
+    /// Bumped by each choice, for its ring.
+    @State private var rings = 0
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-
-            ZStack {
-                OnboardingPulseRings(tint: ringTint)
-                    .animation(.smooth(duration: 0.4), value: choice)
-                // The chosen carrier's logo in the rings; a SIM until then.
-                Group {
-                    if let choice {
-                        WalletLogo(wallet: choice, height: 56)
-                    } else {
-                        Image(symbol: "simcard.fill")
-                            .font(.system(size: 72, weight: .medium))
-                            .foregroundStyle(.starhashAccentLit)
+        OnboardingPage(title: "Choose your carrier", line: "Your PIN only goes to your carrier.") {
+            VStack(spacing: 22) {
+                HStack(spacing: 14) {
+                    ForEach(Recipient.Network.allCases, id: \.self) { network in
+                        card(network)
+                            .zIndex(choice == network ? 1 : 0)
                     }
                 }
-                .id(choice)
-                .transition(.scale(scale: 0.8).combined(with: .opacity))
-                .frame(height: OnboardingMetrics.iconSize)
-                .accessibilityHidden(true)
-            }
-
-            Spacer(minLength: 0)
-
-            VStack(spacing: 12) {
-                // Rising word by word as the screen before leaves.
-                RevealText(String(starhash: "Your carrier"), delay: RevealTiming.enterDelay)
-                    .starhashFont(22, weight: .bold, relativeTo: .title2)
-                    .foregroundStyle(Color.starhashPrimaryText)
-                    .accessibilityAddTraits(.isHeader)
-                RevealText(
-                    String(starhash: "Which carrier do you pay with? StarHash\ndials its codes for you."),
-                    startIndex: RevealText.wordCount(String(starhash: "Your carrier")),
-                    delay: RevealTiming.enterDelay
+                WalletCodeStrip(
+                    code: OnboardingCode(choice.map(USSD.balance(for:)) ?? "*182#"),
+                    caption: String(starhash: "Check Balance")
                 )
-                    .font(.starhash(.callout))
-                    .foregroundStyle(Color.starhashSecondaryText)
+                .opacity(choice == nil ? 0.4 : 1)
             }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, OnboardingMetrics.horizontalPadding)
-            .padding(.bottom, 22)
-
-            VStack(spacing: 12) {
-                ForEach(Recipient.Network.allCases, id: \.self) { network in
-                    option(network)
-                }
-                Button("Continue", action: save)
-                    .buttonStyle(.starhashPrimaryGlowing)
-                    .disabled(choice == nil)
-                    .padding(.top, 8)
-            }
-            .padding(.horizontal, OnboardingMetrics.horizontalPadding)
-            .padding(.bottom, 10)
+            .frame(maxWidth: OnboardingMetrics.stageWidth)
+            .padding(.horizontal, OnboardingMetrics.stagePadding)
+        } actions: {
+            Button("Continue", action: save)
+                .buttonStyle(.starhashPrimaryGlowing)
+                .disabled(choice == nil)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onboardingGlow(tint)
-        .animation(.smooth(duration: 0.3), value: choice)
+        .animation(.spring(duration: 0.45, bounce: 0.3), value: choice)
         .onAppear {
             if choice == nil { choice = owner.chosenWallet }
         }
     }
 
-    /// A capsule the height of the button below it, in the cards' solid
-    /// foreground, ringed in the accent once chosen.
-    private func option(_ network: Recipient.Network) -> some View {
+    private func card(_ network: Recipient.Network) -> some View {
         let isChosen = choice == network
+        let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
         return Button {
+            guard choice != network else { return }
             choice = network
+            rings += 1
         } label: {
-            HStack(spacing: 12) {
-                WalletLogo(wallet: network, height: 18)
-                    .frame(width: 44)
-                Text(network.walletName)
-                    .font(.starhash(.headline))
-                    .foregroundStyle(Color.starhashPrimaryText)
-                Spacer(minLength: 8)
-                Text(network.prefixList)
-                    .font(.starhash(.footnote))
-                    .foregroundStyle(Color.starhashSecondaryText)
-                Image(symbol: isChosen ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(isChosen ? Color.starhashAccentText : Color.starhashSecondaryText)
-                    .contentTransition(.symbolEffect(.replace))
+            // The logo says it all: no name or numbers under it.
+            WalletLogo(wallet: network, height: 58)
+                .saturation(isChosen ? 1 : 0)
+                // Airtel's red goes near black without its colour, which a
+                // dark card swallows.
+                .brightness(!isChosen && colorScheme == .dark && network == .airtel ? 0.55 : 0)
+                .opacity(isChosen ? 1 : 0.5)
+                .scaleEffect(isChosen ? 1.08 : 0.94)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity)
+            .frame(height: 190)
+            .background {
+                ZStack {
+                    shape.fill(Color.starhashCard)
+                    shape.fill(.starhashAccentLit).opacity(isChosen ? 1 : 0)
+                }
             }
-            .lineLimit(1)
-            .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity, minHeight: StarHashMetrics.primaryButtonHeight)
-            .contentShape(Capsule())
-            .starhashContainer(.starhashCard, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.starhashAccentGraphic, lineWidth: 2).opacity(isChosen ? 1 : 0))
+            .contentShape(shape)
         }
         .buttonStyle(PressScaleButtonStyle())
+        .background {
+            if isChosen, rings > 0, !reduceMotion {
+                CarrierRing(shape: shape, color: network.ringColor).id(rings)
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(network.walletName), \(network.prefixes)")
         .accessibilityAddTraits(isChosen ? .isSelected : [])
@@ -131,8 +96,50 @@ struct OnboardingWalletPage: View {
     }
 }
 
+/// A code and what it is for: the wallet's own, on the carrier's screen.
+private struct WalletCodeStrip: View {
+    let code: OnboardingCode
+    let caption: String
+
+    var body: some View {
+        VStack(spacing: 10) {
+            OnboardingCodeText(code: code)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .padding(.horizontal, 12)
+                .onboardingGlassCard()
+            Text(verbatim: caption)
+                .font(.starhashFixed(14, weight: .medium))
+                .foregroundStyle(Color.starhashSecondaryText)
+                .contentTransition(.opacity)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(caption)
+        .accessibilityValue(code.text)
+    }
+}
+
+/// One ring in the carrier's colour, out from the card chosen and gone.
+private struct CarrierRing: View {
+    let shape: RoundedRectangle
+    let color: Color
+
+    @State private var isOut = false
+
+    var body: some View {
+        shape
+            .stroke(color, lineWidth: isOut ? 1 : 6)
+            .scaleEffect(isOut ? 1.3 : 1)
+            .opacity(isOut ? 0 : 0.9)
+            .onAppear {
+                withAnimation(.easeOut(duration: 0.7)) { isOut = true }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 extension Recipient.Network {
-    /// The rings round the chosen logo on onboarding's carrier step: the
+    /// The ring round the card chosen on onboarding's carrier step: the
     /// carrier's own colour. Everywhere else it lives only in its logo.
     var ringColor: Color {
         switch self {
@@ -141,27 +148,11 @@ extension Recipient.Network {
         }
     }
 
-    /// A monogram, rather than the network's own logo.
-    var symbol: String {
-        switch self {
-        case .mtn: "m.circle.fill"
-        case .airtel: "a.circle.fill"
-        }
-    }
-
-    /// Which numbers are on it, to tell the two apart at a glance.
+    /// Which numbers are on it, for VoiceOver: the card shows its logo only.
     var prefixes: String {
         switch self {
         case .mtn: "Numbers starting 078 or 079"
         case .airtel: "Numbers starting 072 or 073"
-        }
-    }
-
-    /// The same, short: "078 · 079".
-    var prefixList: String {
-        switch self {
-        case .mtn: "078 \u{00B7} 079"
-        case .airtel: "072 \u{00B7} 073"
         }
     }
 }

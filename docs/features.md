@@ -22,14 +22,15 @@ A floating glass tab bar holds Transactions on the left, Pay in the middle and S
 
 Picked up where you left off:
 
-1. A short reel of what StarHash does.
+1. Why StarHash exists. The launch splash settles into the first page: the mark, StarHash and Continue, which turns the mark into the star of *182#. First what it replaces: *182# on the iPhone's keypad and the carrier's menus, one over the other (a tap skips them). Then the payment as you would say it, over the one USSD code StarHash dials for it, then Pay to try, with the keypad, Select a recipient and the call prompt; on the keypad, and once a code is scanned, the button at the foot is Pay itself, in Continue's place. Then the rest of StarHash on one wall, each piece as it looks in the app: a Pending payment its message confirms, the Report, the scanner, Buy's pinned codes and requests. It goes from one to the next by itself; swipe, tap a piece or press Continue to go yourself. Nothing is dialled.
 2. Your wallet: MTN MoMo or Airtel Money.
-3. Your name and number, for your own QR code (Continue moves on without them too).
-4. Contacts, so you can pick who to pay.
-5. Nearby, which asks for your location.
-6. Notifications, for reminders and summaries.
-7. Auto-verify: Set Up goes on to its setup, Maybe Later finishes.
-8. The setup itself: add the shortcut, turn on its automation, and check it works. It is offered on every run through onboarding, a replay included.
+3. Your name and number, for your own QR code, which makes itself as you type (see My Code) and lies flat, ready to scan (Continue moves on without them too).
+4. Your photo, shown to whoever scans your code (Continue moves on without it too).
+5. Contacts, so you can pick who to pay: the list you will pick from, its numbers turning into names. Once allowed, it turns into up to four of your own contacts, those with a photo first, and waits for Continue. With no one to pay in your contacts, or a no, the stand-ins stay.
+6. Nearby, which asks for your location, with a small map to walk about: reach a shop and it is suggested, as on Select a recipient.
+7. Notifications, for reminders and summaries: the ones StarHash sends, each opening what it opens in the app.
+8. Auto-verify: a payment waiting for its SMS, confirmed as the message lands on it. Set Up goes on to its setup, Maybe Later finishes.
+9. The setup itself: add the shortcut, turn on its automation, and check it works. It is offered on every run through onboarding, a replay included.
 
 Each permission screen has one button, Continue, which opens the system prompt. A short note from the developer opens over Pay when onboarding ends, and a single note two weeks later asks for a rating.
 
@@ -46,7 +47,7 @@ Each permission screen has one button, Continue, which opens the system prompt. 
 
 The scanner reads a merchant's MoMo QR code (its USSD code, a `tel:` link or the EMV payload Rwanda's merchant codes carry), a friend's StarHash code, or a bare number or merchant code. Whoever it names waits under the amount, with the amount filled in when the code carries one, and Pay dials them straight away, with no recipient screen. A code that is not a payment code says so, and scanning goes on. **Photos** reads a code from a picture, and the torch helps in the dark.
 
-**My Code** shows your own code for someone else to scan: a `starhash://pay?to=...` link, so the iPhone's own Camera opens StarHash on it too. It needs your number, given in onboarding or in Settings' **Profile**. Both show the code as a little tree of blocks on a board, turning slowly; a tap stops it and swings round to look straight down on it, and the tree flattens into the QR code itself (another tap stands it back up). The code is the page's own two colours, black on white in light mode and white on black in dark, with the tree green. Share Code sits under it and sends StarHash's own version of the code: rounded dots, green-eyed corners and the StarHash mark in the middle. Profile puts everything down the middle: your photo (tap it to choose one from your library), your name large under it, typed in place, and your number.
+**My Code** shows your own code for someone else to scan: a `starhash://pay?to=...` link, so the iPhone's own Camera opens StarHash on it too. It needs your number, given in onboarding or in Settings' **Profile**. Both show the code flat, ready to scan; a tap swings it round into a little tree of blocks on a board, turning slowly, and another lays it flat again. The code makes itself as you type, there and in onboarding: from three corners and a field of dots, every digit of the number and letter of the name sends leaves swirling out from the tree, which land as more of the code, and with the last digit it is whole and a green wave goes out over it. Taking a character back calls its leaves in. Until the number is whole it is not a code anyone can pay, and Share Code waits. The tree is read off what the code holds: one branch to each digit of the number, clockwise from the top, 0 the shortest and 9 the longest, and every letter of the name makes the whole tree wider and taller, so no two numbers have the same one. The code is the page's own two colours, black on white in light mode and white on black in dark, with the tree green. Share Code sits under it and sends StarHash's own version of the code: rounded dots, green-eyed corners and the StarHash mark in the middle. Profile puts everything down the middle: your photo (tap it to choose one from your library), your name large under it, typed in place, and your number.
 
 ## Choosing a recipient
 

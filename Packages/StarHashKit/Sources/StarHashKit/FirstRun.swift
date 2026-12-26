@@ -8,7 +8,7 @@ public enum FirstRun {
 
     /// Onboarding's screens, in order.
     public enum Screen: String, CaseIterable, Sendable {
-        case reel, wallet, number, photo, contacts, nearby, notifications, autoVerify, setup
+        case story, wallet, number, photo, contacts, nearby, notifications, autoVerify, setup
 
         /// The screen after this one; nil after the last.
         public var next: Screen? {
@@ -34,11 +34,11 @@ public enum FirstRun {
     public static func savedScreen(in defaults: UserDefaults = .standard) -> Screen {
         switch defaults.object(forKey: screenKey) {
         case let name as String:
-            return Screen(rawValue: name) ?? .reel
+            return Screen(rawValue: name) ?? .story
         case let position as Int:
-            return Screen.allCases.indices.contains(position) ? Screen.allCases[position] : .reel
+            return Screen.allCases.indices.contains(position) ? Screen.allCases[position] : .story
         default:
-            return .reel
+            return .story
         }
     }
 

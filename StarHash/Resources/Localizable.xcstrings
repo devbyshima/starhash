@@ -413,22 +413,6 @@
         }
       }
     },
-    "A reminder when a payment is still pending,\nand your week and month summed up.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwibutswa iyo ubwishyu bugitegerejwe,\nn'incamake y'icyumweru n'ukwezi kwawe."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un rappel quand un paiement est en attente,\net le résumé de votre semaine et de votre mois."
-          }
-        }
-      }
-    },
     "About StarHash": {
       "localizations": {
         "rw": {
@@ -975,22 +959,6 @@
         }
       }
     },
-    "Transactions keeps each payment by day,\nwith a chart and search.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ibikorwa bibika buri bwishyu ku munsi wabwo,\nhamwe n'igishushanyo n'ishakisha."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transactions garde chaque paiement par jour,\navec un graphique et une recherche."
-          }
-        }
-      }
-    },
     "Add": {
       "localizations": {
         "rw": {
@@ -1083,22 +1051,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter un code"
-          }
-        }
-      }
-    },
-    "Add one shortcut and each %@ message\nconfirms its payment, with the fee.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ongeramo shortcut imwe, maze buri butumwa bwa %@\nbwemeze ubwishyu bwabwo, hamwe n'ikiguzi."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez un raccourci et chaque message %@\nconfirme son paiement, avec les frais."
           }
         }
       }
@@ -1387,22 +1339,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Montant"
-          }
-        }
-      }
-    },
-    "Any MTN or Airtel number, or a merchant\ncode. StarHash knows which is which.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nimero iyo ari yo yose ya MTN cyangwa Airtel, cyangwa kode\ny'umucuruzi. StarHash imenya itandukaniro."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout numéro MTN ou Airtel, ou un code\ncommerçant. StarHash sait les reconnaître."
           }
         }
       }
@@ -1755,6 +1691,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de composer sur cet appareil"
+          }
+        }
+      }
+    },
+    "Call": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appeler"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hamagara"
           }
         }
       }
@@ -2283,22 +2235,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirmer chaque suppression, sauf par balayage"
-          }
-        }
-      }
-    },
-    "Confirm payments\nautomatically": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Emeza ubwishyu\nmu buryo bwikora"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirmer les paiements\nautomatiquement"
           }
         }
       }
@@ -3062,22 +2998,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chaque paiement dans Transactions"
-          }
-        }
-      }
-    },
-    "Every payment, logged": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buri bwishyu, bwanditswe"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque paiement, enregistré"
           }
         }
       }
@@ -4279,22 +4199,6 @@
         }
       }
     },
-    "No Code Yet": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nta kode urabona"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore de code"
-          }
-        }
-      }
-    },
     "No Codes": {
       "localizations": {
         "rw": {
@@ -4359,22 +4263,6 @@
         }
       }
     },
-    "No account and no tracking. Your PIN only\never goes into your wallet's own prompt.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas de compte, pas de pistage. Votre PIN ne va\nque dans la fenêtre de votre portefeuille."
-          }
-        },
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nta konti, nta gukurikiranwa. PIN yawe yinjizwa\ngusa aho konti yawe ubwayo iyigusaba."
-          }
-        }
-      }
-    },
     "No account and no tracking. Your payments stay on your iPhone.": {
       "localizations": {
         "rw": {
@@ -4419,22 +4307,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun message dans l'heure"
-          }
-        }
-      }
-    },
-    "No more USSD menus": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nta menu za USSD ukundi"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fini les menus USSD"
           }
         }
       }
@@ -5033,22 +4905,6 @@
         }
       }
     },
-    "Paid a shop here before? StarHash lists it\nfirst next time. This stays on your iPhone.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wigeze kwishyura iduka hano? StarHash irarishyira\nimbere ubutaha. Ibi biguma kuri iPhone yawe."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déjà payé une boutique ici ? StarHash la place\nen tête la prochaine fois. Cela reste sur votre iPhone."
-          }
-        }
-      }
-    },
     "Passcode": {
       "localizations": {
         "rw": {
@@ -5161,22 +5017,6 @@
         }
       }
     },
-    "Pay anyone": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ishyura uwo ari we wese"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Payez n'importe qui"
-          }
-        }
-      }
-    },
     "Pay in a few taps": {
       "localizations": {
         "rw": {
@@ -5269,22 +5109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payer avec StarHash"
-          }
-        }
-      }
-    },
-    "Pay your contacts\nin a tap": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ishyura abo muvugana\nukanze rimwe"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Payez vos contacts\nd'une touche"
           }
         }
       }
@@ -5429,22 +5253,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisissez qui payer parmi vos contacts"
-          }
-        }
-      }
-    },
-    "Pick who to pay from your contacts.\nThey stay on your iPhone.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hitamo uwo wishyura mu bo muvugana.\nBaguma kuri iPhone yawe."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez qui payer parmi vos contacts.\nIls restent sur votre iPhone."
           }
         }
       }
@@ -7043,22 +6851,6 @@
         }
       }
     },
-    "Stay on top of\nyour payments": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kurikirana neza\nubwishyu bwawe"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gardez le fil\nde vos paiements"
-          }
-        }
-      }
-    },
     "Step %lld of %lld": {
       "localizations": {
         "rw": {
@@ -7071,22 +6863,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Étape %lld sur %lld"
-          }
-        }
-      }
-    },
-    "Suggest who you\npaid here": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ibutswa uwo\nwishyuye hano"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proposer qui vous\navez payé ici"
           }
         }
       }
@@ -8132,22 +7908,6 @@
         }
       }
     },
-    "Type an amount, pick who gets it,\nand StarHash dials the code for you.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andika amafaranga, hitamo uyahabwa,\nmaze StarHash igukandire kode."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tapez un montant, choisissez qui le reçoit,\net StarHash compose le code pour vous."
-          }
-        }
-      }
-    },
     "Type an amount, pick who gets it, and StarHash dials the code.": {
       "localizations": {
         "rw": {
@@ -8767,22 +8527,6 @@
         }
       }
     },
-    "Which carrier do you pay with? StarHash\ndials its codes for you.": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wishyura ukoresheje uwuhe murongo? StarHash\nigukandira kode zawo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avec quel opérateur payez-vous ? StarHash\ncompose ses codes pour vous."
-          }
-        }
-      }
-    },
     "Who sent the message. In an automation, pass Shortcut Input's Sender.": {
       "localizations": {
         "rw": {
@@ -8966,22 +8710,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre code QR StarHash"
-          }
-        }
-      }
-    },
-    "Your carrier": {
-      "localizations": {
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sosiyete yawe y'itumanaho"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre opérateur"
           }
         }
       }
@@ -9406,38 +9134,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abanditse nimero yawe muri StarHash babona izina ryawe n'ifoto yawe"
-          }
-        }
-      }
-    },
-    "It goes in your own QR code, and people\nwho pay it with StarHash see your name.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il figure dans votre propre code QR, et ceux\nqui le paient avec StarHash voient votre nom."
-          }
-        },
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ijya muri kode yawe ya QR, kandi abakwishyura\nbakoresheje StarHash babona izina ryawe."
-          }
-        }
-      }
-    },
-    "People who scan your code see it\nbeside your number, so they know it's you.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les personnes qui scannent votre code la voient\nà côté de votre numéro, et savent que c'est vous."
-          }
-        },
-        "rw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abasikana kode yawe bayibona\niruhande rwa nimero yawe, bakamenya ko ari wowe."
           }
         }
       }
@@ -13134,6 +12830,504 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohereza ubusabe"
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisé"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byemewe"
+          }
+        }
+      }
+    },
+    "Coffee Shop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Café"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iduka ry'ikawa"
+          }
+        }
+      }
+    },
+    "Market": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marché"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isoko"
+          }
+        }
+      }
+    },
+    "Pharmacy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pharmacie"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farumasi"
+          }
+        }
+      }
+    },
+    "Drag the dot to a shop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez le point vers une boutique"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurura akadomo ukageze ku iduka"
+          }
+        }
+      }
+    },
+    "Every payment,\nkept for you.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque paiement,\nconservé pour vous."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buri bwishyu\nburakubikirwa."
+          }
+        }
+      }
+    },
+    "See where\nyour money goes.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyez où va\nvotre argent."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reba aho\namafaranga yawe ajya."
+          }
+        }
+      }
+    },
+    "Choose your carrier": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez votre opérateur"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitamo umurongo wawe"
+          }
+        }
+      }
+    },
+    "Your PIN only goes to your carrier.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre PIN ne va qu'à votre opérateur."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN yawe ijya ku murongo wawe gusa."
+          }
+        }
+      }
+    },
+    "Get paid with a scan": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites-vous payer d'un scan"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ishyurwa kuri kode yawe"
+          }
+        }
+      }
+    },
+    "Your name and number go in your QR code.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre code QR porte votre nom et votre numéro."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode yawe ya QR irimo izina na nimero byawe."
+          }
+        }
+      }
+    },
+    "Add your photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez votre photo"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shyiraho ifoto yawe"
+          }
+        }
+      }
+    },
+    "People who scan your code see it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceux qui scannent votre code la voient."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abasikana kode yawe barayibona."
+          }
+        }
+      }
+    },
+    "Pay your contacts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payez vos contacts"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ishyura abo muvugana"
+          }
+        }
+      }
+    },
+    "They stay on your iPhone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ils restent sur votre iPhone."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baguma kuri iPhone yawe."
+          }
+        }
+      }
+    },
+    "Find your shops nearby": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrouvez vos boutiques"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bona amaduka yawe hafi"
+          }
+        }
+      }
+    },
+    "Where you pay stays on your iPhone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces lieux restent sur votre iPhone."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aho wishyurira haguma kuri iPhone yawe."
+          }
+        }
+      }
+    },
+    "Keep up with payments": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivez vos paiements"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurikirana ubwishyu"
+          }
+        }
+      }
+    },
+    "Choose which ones come in Settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez vos notifications dans Réglages."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitamo imenyesha wifuza mu Igenamiterere."
+          }
+        }
+      }
+    },
+    "Paying takes\nmenu after menu.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payer, c'est\nmenu après menu."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwishyura bisaba\nmenu nyuma y'indi."
+          }
+        }
+      }
+    },
+    "StarHash exists\nto skip the menus.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StarHash existe\npour vous l'éviter."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StarHash ibereyeho\nkukurinda menu."
+          }
+        }
+      }
+    },
+    "Pay in a\nfew taps.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payez en\nquelques touches."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ishyura ukanda\ninshuro nke."
+          }
+        }
+      }
+    },
+    "But it's much\nmore than that.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais c'est bien\nplus que ça."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ariko ikora\nibirenze ibyo."
+          }
+        }
+      }
+    },
+    "Codes you dial,\none tap away.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos codes,\nd'une seule touche."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode ukunze,\nukanda rimwe gusa."
+          }
+        }
+      }
+    },
+    "Scan a code,\nand pay.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scannez un code,\net payez."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sikana kode,\nwishyure."
+          }
+        }
+      }
+    },
+    "Ask for money,\nand see it paid.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demandez l'argent,\nvoyez-le arriver."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saba amafaranga,\nurebe yishyurwa."
+          }
+        }
+      }
+    },
+    "Lunch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjeuner"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ifunguro"
+          }
+        }
+      }
+    },
+    "Confirm automatically": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmer automatiquement"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emeza mu buryo bwikora"
+          }
+        }
+      }
+    },
+    "Mobile money, without the menus.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mobile money, sans les menus."
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile money, nta menu."
+          }
+        }
+      }
+    },
+    "to": {
+      "comment": "Onboarding: between an amount over it and who it goes to, as in 5,000 RWF to Mama",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "à"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kuri"
+          }
+        }
+      }
+    },
+    "StarHash dials": {
+      "comment": "Onboarding: over the USSD code StarHash dials",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StarHash compose"
+          }
+        },
+        "rw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StarHash ikanda"
           }
         }
       }

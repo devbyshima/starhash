@@ -11,7 +11,11 @@ import SwiftUI
 /// All on the page's flat colour, which the system's launch screen already
 /// shows, so the two run on as one. Reduce Motion shows the mark still and
 /// briefly.
+///
+/// Before onboarding the mark stays (`leavesMark`): the first screen has the
+/// same one in the same place, and goes on from there.
 struct SplashView: View {
+    var leavesMark = false
     /// Once the mark has all but settled: time to build the app under it,
     /// where a frame held up building it goes unseen.
     var onSettled: () -> Void = {}
@@ -39,7 +43,7 @@ struct SplashView: View {
             // Hands over on the splash's own clock, so a slow first frame
             // never cuts the stroke short, and never before the app is
             // built: a frame spent building it comes before this one.
-            .onChange(of: !reduceMotion && time >= SplashMotion.finish) { _, done in
+            .onChange(of: !reduceMotion && time >= (leavesMark ? SplashMotion.handOver : SplashMotion.finish)) { _, done in
                 if done { leave() }
             }
         }
@@ -62,6 +66,7 @@ struct SplashView: View {
     /// there over Pay.
     private func leave() {
         guard !leaving else { return }
+        guard !leavesMark else { return onFinish() }
         withAnimation(.easeIn(duration: SplashMotion.exit)) {
             leaving = true
         } completion: {
@@ -103,11 +108,16 @@ private final class SplashClock {
     }
 }
 
+enum SplashMetrics {
+    /// The mark's square, at rest, onboarding's first screen's too.
+    static let markSize: CGFloat = 168
+}
+
 /// The splash's timing and sizes, measured from GO Club's launch on an
 /// iPhone 17 Pro (402 points wide) and fitted to the mark.
 private enum SplashMotion {
     /// The mark's square, at rest.
-    static let markSize: CGFloat = 168
+    static let markSize = SplashMetrics.markSize
     /// The circle the stroke sweeps, and the stroke's width.
     static let orbitRadius: CGFloat = 118
     static let strokeWidth: CGFloat = 22
@@ -138,6 +148,9 @@ private enum SplashMotion {
     /// When the splash hands over to the app, the mark settled to within
     /// a point.
     static let finish: Double = 1.25
+    /// When it leaves the mark to onboarding, settled to a tenth of a point,
+    /// so the one that takes over is the same to the eye.
+    static let handOver: Double = 1.6
     /// How long the mark takes to go, shrinking a little as it fades,
     /// before the page fades into the app.
     static let exit: Double = 0.16
@@ -341,7 +354,8 @@ private func smoothstep(_ x: Double) -> CGFloat {
 }
 
 /// Shows the splash over the app on a cold launch, then fades it into the
-/// app. The welcome and rating notes wait for it (`splashActive`), so they
+/// app; or, before onboarding, leaves its mark to onboarding's first screen,
+/// with nothing to be seen of the change. The welcome and rating notes wait for it (`splashActive`), so they
 /// never open over it. Debug launches that set up a screen skip it, so a
 /// screenshot sees the screen; `-splash` shows it anyway.
 ///
@@ -352,6 +366,7 @@ struct SplashGate<Content: View>: View {
     @ViewBuilder var content: Content
     @State private var showsSplash = SplashGate.showsAtLaunch
     @State private var buildsContent = !SplashGate.showsAtLaunch
+    @State private var opensOnSplash = OnboardingLaunch.opensOnSplash
 
     var body: some View {
         ZStack {
@@ -360,11 +375,11 @@ struct SplashGate<Content: View>: View {
                     .environment(\.splashActive, showsSplash)
             }
             if showsSplash {
-                SplashView {
+                SplashView(leavesMark: opensOnSplash) {
                     buildsContent = true
                 } onFinish: {
                     buildsContent = true
-                    withAnimation(.smooth(duration: 0.25)) { showsSplash = false }
+                    withAnimation(opensOnSplash ? nil : .smooth(duration: 0.25)) { showsSplash = false }
                 }
                 .transition(.opacity)
                 .zIndex(100)
