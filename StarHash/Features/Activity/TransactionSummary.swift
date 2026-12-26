@@ -50,7 +50,7 @@ struct TransactionDetailCards<CategoryRow: View>: View {
     var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 0) {
-                DetailRow(label: "Status") { statusValue(transaction.status) }
+                DetailRow(label: "Status") { TransactionStatusText(status: transaction.status) }
                 if transaction.status == .failed, let reason = failureText {
                     DetailRow("Reason", reason)
                 }
@@ -112,18 +112,6 @@ struct TransactionDetailCards<CategoryRow: View>: View {
         }
     }
 
-    /// The word alone, in the status's colour.
-    private func statusValue(_ status: StarHashKit.Transaction.Status) -> some View {
-        let color: AnyShapeStyle = switch status {
-        case .confirmed: AnyShapeStyle(Color.starhashConfirmedText)
-        case .pending: AnyShapeStyle(Color.starhashUrgentText)
-        case .failed: AnyShapeStyle(Color.starhashDestructive)
-        }
-        return Text(catalog: statusTitle(status))
-            .starhashFont(17, relativeTo: .body)
-            .foregroundStyle(color)
-    }
-
     /// Why StarHash failed it, when it did rather than its owner.
     private var failureText: String? {
         switch transaction.failureReason {
@@ -132,8 +120,27 @@ struct TransactionDetailCards<CategoryRow: View>: View {
         case nil: nil
         }
     }
+}
 
-    private func statusTitle(_ status: StarHashKit.Transaction.Status) -> String {
+/// A transaction's status: the word alone, in the status's colour.
+struct TransactionStatusText: View {
+    let status: StarHashKit.Transaction.Status
+
+    var body: some View {
+        Text(catalog: title)
+            .starhashFont(17, relativeTo: .body)
+            .foregroundStyle(color)
+    }
+
+    private var color: Color {
+        switch status {
+        case .confirmed: .starhashConfirmedText
+        case .pending: .starhashUrgentText
+        case .failed: .starhashDestructive
+        }
+    }
+
+    private var title: String {
         switch status {
         case .pending: "Pending"
         case .confirmed: "Confirmed"

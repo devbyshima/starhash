@@ -602,7 +602,7 @@ private enum PayRoute: Hashable {
 /// one their code or their phone shared, then their tile. One from a code
 /// other than StarHash's is its number or code alone, with no face: the
 /// code says nothing more.
-private struct PayRecipientHeading: View {
+struct PayRecipientHeading: View {
     let recipient: Recipient
     /// Their photo on StarHash's server, when their code shared one.
     var photoID: UUID?

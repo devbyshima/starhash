@@ -1,17 +1,19 @@
 import CoreImage.CIFilterBuiltins
 import SceneKit
+import StarHashKit
 import SwiftUI
 import UIKit
 
 /// The owner's code as a little voxel tree, after the owner's reference (a
 /// 3D QR code by reactiive): the code's modules laid out as tiles on a
 /// board, with a tree standing on them whose crown is a block of columns,
-/// one per module. Until it is tapped the board turns slowly on its axis,
-/// counterclockwise. A tap carries that turn on into place as the camera
-/// swings from above the corner to straight overhead, where every
-/// column's top is its module's colour, so the tree flattens into the code
-/// itself, square and ready to scan; another tap stands it back up,
-/// turning again.
+/// one per module. The tree's size and shape are its owner's alone
+/// (`OwnerTree`). Laid flat (`showsCode`) the camera is straight overhead,
+/// where every column's top is its module's colour, so it is the code
+/// itself, square and ready to scan. Stood up, the camera swings down to
+/// above the corner and the board turns slowly on its axis,
+/// counterclockwise; laid flat again, that turn carries on into place.
+/// `OwnerCodeView` says which, and draws the code while it is being made.
 ///
 /// Two colours and the tree: the tree is the accent's greens, and the rest
 /// of the code is the near black on white in light mode and white on the
@@ -20,64 +22,33 @@ import UIKit
 /// The code is drawn on its own with nothing behind it: no card, no words.
 struct QRTreeView: View {
     let text: String
+    let tree: OwnerTree
+    let showsCode: Bool
+    /// Called once the code is on screen, each time it is another one.
+    let onDrawn: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    @State private var showsCode = false
     @State private var scene: QRTreeScene?
 
     /// What the scene is built from: a new code or the other appearance
     /// builds it again.
     private struct Build: Equatable {
         let text: String
+        let tree: OwnerTree
         let dark: Bool
     }
 
     var body: some View {
         Color.clear
-            .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let scene {
-                    QRTreeSceneView(scene: scene, showsCode: showsCode, animated: !reduceMotion)
-                        .transition(.opacity)
+                    QRTreeSceneView(scene: scene, showsCode: showsCode, animated: !reduceMotion, onDrawn: onDrawn)
                 }
             }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: toggle)
-        .sensoryFeedback(.impact(weight: .medium), trigger: showsCode)
-        .task(id: Build(text: text, dark: colorScheme == .dark)) {
-            // The code carries the owner's name, so typing it changes the
-            // code at every letter, and each build (the code, then a column
-            // per module) runs on the main thread and starts the turn again.
-            // The first build is at once; a new one waits for the typing to
-            // pause, the task cancelled by the next letter.
-            if scene != nil {
-                try? await Task.sleep(for: .milliseconds(350))
-                guard !Task.isCancelled else { return }
+            .task(id: Build(text: text, tree: tree, dark: colorScheme == .dark)) {
+                scene = QRTreeScene(text: text, tree: tree, dark: colorScheme == .dark)
             }
-            scene = QRTreeScene(text: text, dark: colorScheme == .dark)
-        }
-        .accessibilityElement()
-        .accessibilityLabel(String(starhash: "Your StarHash QR code"))
-        .accessibilityHint(showsCode ? String(starhash: "Shows it as a tree") : String(starhash: "Shows it as a QR code"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(.default, toggle)
-        #if DEBUG
-        // -qrCode: the code straight away, for screenshots and scanning;
-        // -qrTap <seconds>: a tap after that long, to record the swing.
-        .onAppear {
-            if DebugLaunch.arguments.contains("-qrCode") { showsCode = true }
-        }
-        .task {
-            guard let delay = DebugLaunch.value(after: "-qrTap").flatMap(Double.init) else { return }
-            try? await Task.sleep(for: .seconds(delay))
-            toggle()
-        }
-        #endif
-    }
-
-    private func toggle() {
-        showsCode.toggle()
     }
 }
 
@@ -86,29 +57,59 @@ private struct QRTreeSceneView: UIViewRepresentable {
     let scene: QRTreeScene
     let showsCode: Bool
     let animated: Bool
+    let onDrawn: () -> Void
+
+    func makeCoordinator() -> FirstFrame { FirstFrame() }
 
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView(frame: .zero, options: nil)
-        view.scene = scene.scene
-        view.pointOfView = scene.cameraNode
         view.backgroundColor = .clear
         view.antialiasingMode = .multisampling4X
         view.isUserInteractionEnabled = false
-        // Playing, so the board's turning draws every frame; 60 a second is
-        // plenty for something this slow.
-        view.isPlaying = true
         view.preferredFramesPerSecond = 60
-        scene.show(code: showsCode, animated: animated)
+        put(in: view, context: context)
         return view
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
-        if view.scene !== scene.scene {
-            view.scene = scene.scene
-            view.pointOfView = scene.cameraNode
-            view.isPlaying = true
-        }
+        if view.scene !== scene.scene { return put(in: view, context: context) }
         scene.show(code: showsCode, animated: animated)
+    }
+
+    private func put(in view: SCNView, context: Context) {
+        view.scene = scene.scene
+        view.pointOfView = scene.cameraNode
+        // Playing, so the board's turning draws every frame; 60 a second is
+        // plenty for something this slow.
+        view.isPlaying = true
+        scene.show(code: showsCode, animated: animated)
+        context.coordinator.wait(for: view, then: onDrawn)
+    }
+
+    /// Says when a scene has been drawn for the first time, which is a
+    /// moment after it is put in the view.
+    @MainActor
+    final class FirstFrame: NSObject, SCNSceneRendererDelegate {
+        private weak var view: SCNView?
+        private var onDrawn: (() -> Void)?
+
+        func wait(for view: SCNView, then onDrawn: @escaping () -> Void) {
+            self.view = view
+            self.onDrawn = onDrawn
+            view.delegate = self
+        }
+
+        nonisolated func renderer(_ renderer: any SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+            let drawn = ObjectIdentifier(scene)
+            Task { @MainActor in
+                guard let view, let onDrawn, view.scene.map(ObjectIdentifier.init) == drawn else { return }
+                view.delegate = nil
+                self.onDrawn = nil
+                // Drawn, and then shown.
+                try? await Task.sleep(for: .milliseconds(60))
+                onDrawn()
+            }
+        }
     }
 }
 
@@ -141,12 +142,12 @@ final class QRTreeScene {
     private var treePose = Pose(yaw: -.pi / 4, pitch: -0.6155, scale: 1)
     private var codePose = Pose(yaw: 0, pitch: -.pi / 2, scale: 1)
 
-    private let palette: Palette
+    private let palette: QRPalette
 
-    init?(text: String, dark: Bool) {
+    init?(text: String, tree: OwnerTree, dark: Bool) {
         guard let modules = QRModules(text: text) else { return nil }
         palette = dark ? .dark : .light
-        build(modules)
+        build(modules, tree: tree)
     }
 
     /// Swings to the code or back to the tree.
@@ -211,6 +212,11 @@ final class QRTreeScene {
     /// from there, at least a fifth of one on so it is still clearly
     /// moving. A code reads at any quarter turn.
     private func settle(over duration: TimeInterval) {
+        // With nothing to carry on from, the right way up.
+        guard duration > 0 else {
+            spinner.removeAction(forKey: Self.spinKey)
+            return spinner.eulerAngles.y = codePose.yaw
+        }
         let angle = Double(spinner.presentation.eulerAngles.y)
         spinner.removeAction(forKey: Self.spinKey)
         spinner.removeAnimation(forKey: Self.settleKey)
@@ -219,7 +225,6 @@ final class QRTreeScene {
         let landing = ((shown + quarter * 0.2) / quarter).rounded(.up) * quarter
         let target = landing + Double(codePose.yaw)
         spinner.eulerAngles.y = Float(target)
-        guard duration > 0 else { return }
         // The angle itself, from here to there, so it turns the long way
         // round when that is the way it was going.
         let turn = CABasicAnimation(keyPath: "eulerAngles.y")
@@ -232,17 +237,18 @@ final class QRTreeScene {
 
     // MARK: Building
 
-    private func build(_ modules: QRModules) {
-        let border = 2
+    /// The light modules round the code on the board, and how much more
+    /// than the board the camera sees when it is flat.
+    static let border = 2
+    static let margin = 1.005
+
+    private func build(_ modules: QRModules, tree: OwnerTree) {
+        let border = Self.border
         let count = modules.count
         let side = count + border * 2
         let half = Float(side) / 2
 
-        // The crown: a ball over the middle of the board, about two thirds
-        // of the code across, held up on a trunk a fifth of the code tall.
-        let radius = Float(count) * 0.32
-        let trunk = Float(count) * 0.2
-        let crownCentre = trunk + radius * 0.78
+        let crown = QRCrown(tree, count: count)
         var mesh = VoxelMesh()
 
         for row in 0..<side {
@@ -253,7 +259,7 @@ final class QRTreeScene {
                 let inCode = (0..<count).contains(qrRow) && (0..<count).contains(qrColumn)
                 let dark = inCode && modules.isDark(row: qrRow, column: qrColumn)
                 let finder = inCode && modules.isFinder(row: qrRow, column: qrColumn)
-                let noise = Self.noise(row, column)
+                let noise = QRModules.noise(row: qrRow, column: qrColumn)
 
                 // The ground: every module a tile, the code's light ones
                 // low and the dark ones raised, the finders a step more,
@@ -271,14 +277,7 @@ final class QRTreeScene {
                 // module under it, its top the module's colour, so straight
                 // down it reads as the code. The light ones sit a step or
                 // two lower, pale as blossom; the sides are all leaves.
-                let dx = x + 0.5, dz = z + 0.5
-                let distance = (dx * dx + dz * dz).squareRoot()
-                guard inCode, !finder, distance < radius else { continue }
-                let reach = (radius * radius - distance * distance).squareRoot()
-                var top = (crownCentre + reach * 0.95 + Float(noise % 3) * 0.5).rounded()
-                let bottom = max(trunk, (crownCentre - reach * 0.75).rounded())
-                if !dark { top -= Float(1 + noise % 2) }
-                guard top > bottom + 0.5 else { continue }
+                guard inCode, !finder, let (bottom, top) = crown.column(x: x, z: z, dark: dark, noise: noise) else { continue }
                 let colours = dark
                     ? VoxelMesh.Colours(top: palette.leaves[noise % palette.leaves.count], left: palette.leafSide, right: palette.leafShade)
                     : VoxelMesh.Colours(top: palette.blossom[noise % palette.blossom.count], left: palette.leafSide, right: palette.leafShade)
@@ -287,9 +286,8 @@ final class QRTreeScene {
         }
 
         // The trunk, two modules square, from the ground into the crown.
-        let trunkTop = crownCentre
         for (dx, dz) in [(-1, -1), (0, -1), (-1, 0), (0, 0)] {
-            mesh.box(x: Float(dx), z: Float(dz), bottom: 0.6, top: trunkTop, colours: .init(top: palette.bark, left: palette.bark, right: palette.barkShade))
+            mesh.box(x: Float(dx), z: Float(dz), bottom: 0.6, top: crown.centre, colours: .init(top: palette.bark, left: palette.bark, right: palette.barkShade))
         }
 
         let board = SCNNode(geometry: mesh.geometry())
@@ -313,7 +311,7 @@ final class QRTreeScene {
         // The camera on a two-jointed arm round a point above the board.
         // Orthographic, so overhead every tile is the same size and the
         // code is square.
-        let crownTop = crownCentre + radius * 0.95 + 1
+        let crownTop = crown.centre + crown.height * 0.95 + 1
         let tilt = Float(0.6155)
         let boardHalf = half * Float(2).squareRoot()
         let lowest = -boardHalf * sin(tilt) - Float(side) * 0.32 * cos(tilt) * 0.4
@@ -330,17 +328,7 @@ final class QRTreeScene {
         cameraNode.camera = camera
         cameraNode.position = SCNVector3(0, 0, Float(side) * 3)
         treePose.scale = Double(max(boardHalf, (highest - lowest) / 2) * 1.04)
-        codePose.scale = Double(half) * 1.005
-    }
-
-    /// The same small number for a module every time, so the tree looks
-    /// the same on every launch.
-    private static func noise(_ row: Int, _ column: Int) -> Int {
-        var value = UInt32(truncatingIfNeeded: row &* 73_856_093 ^ column &* 19_349_663)
-        value ^= value >> 13
-        value = value &* 0x5BD1_E995
-        value ^= value >> 15
-        return Int(value % 1024)
+        codePose.scale = Double(half) * Self.margin
     }
 
     /// A round black fade, for the shadow.
@@ -355,6 +343,39 @@ final class QRTreeScene {
     }
 }
 
+/// The tree's crown on a code of so many modules: a ball over the middle of
+/// the board, as wide, as tall and as bumpy as its owner's tree
+/// (`OwnerTree`), held up on a trunk.
+struct QRCrown {
+    private let tree: OwnerTree
+    private let count: Float
+    let height: Float
+    let trunk: Float
+    let centre: Float
+
+    init(_ tree: OwnerTree, count: Int) {
+        self.tree = tree
+        self.count = Float(count)
+        height = Float(count) * Float(tree.height)
+        trunk = Float(count) * Float(tree.trunk)
+        centre = trunk + height * 0.78
+    }
+
+    /// From where to where it stands on the module whose corner is at `x`
+    /// and `z` from the board's middle, or nil past its edge.
+    func column(x: Float, z: Float, dark: Bool, noise: Int) -> (bottom: Float, top: Float)? {
+        let dx = x + 0.5, dz = z + 0.5
+        let edge = count * Float(tree.reach(towards: Double(atan2(dz, dx))))
+        let out = (dx * dx + dz * dz).squareRoot() / edge
+        guard out < 1 else { return nil }
+        let rise = height * (1 - out * out).squareRoot()
+        var top = (centre + rise * 0.95 + Float(noise % 3) * 0.5).rounded()
+        let bottom = max(trunk, (centre - rise * 0.75).rounded())
+        if !dark { top -= Float(1 + noise % 2) }
+        return top > bottom + 0.5 ? (bottom, top) : nil
+    }
+}
+
 /// The tree's colours, one set per appearance. Straight down only the tops
 /// show, so every top is clearly one of the code's two colours: in light
 /// mode the dark modules are the near black (and the tree's deeper greens)
@@ -362,7 +383,7 @@ final class QRTreeScene {
 /// over, its dark modules white (and the bright greens) on the near black
 /// (and the deepest greens). A scanner tells them apart either way. The
 /// sides, which only the tree's pose shows, are free to be the accent.
-private struct Palette {
+struct QRPalette {
     var ground: [UIColor]
     var groundSide: UIColor
     var groundShade: UIColor
@@ -378,7 +399,9 @@ private struct Palette {
     var barkShade = UIColor(rgb: 0x4E301C)
     var shadow: CGFloat
 
-    static let light = Palette(
+    static func of(_ scheme: ColorScheme) -> QRPalette { scheme == .dark ? .dark : .light }
+
+    static let light = QRPalette(
         ground: [UIColor(rgb: 0xFFFFFF)],
         groundSide: UIColor(rgb: 0xE2E2E2),
         groundShade: UIColor(rgb: 0xCACACA),
@@ -391,7 +414,7 @@ private struct Palette {
         shadow: 0.16
     )
 
-    static let dark = Palette(
+    static let dark = QRPalette(
         ground: [UIColor(rgb: 0x262626)],
         groundSide: UIColor(rgb: 0x333333),
         groundShade: UIColor(rgb: 0x2B2B2B),
@@ -472,6 +495,9 @@ private struct VoxelMesh {
 struct QRModules {
     let count: Int
     private let dark: [Bool]
+    /// Kept: making one takes longer than the code does, and the code is
+    /// made again at every digit.
+    private static let context = CIContext()
 
     /// `correction` is the generator's level: Q, a quarter of the code to
     /// spare, gives the tree's crown room to blur an edge here and there;
@@ -481,7 +507,7 @@ struct QRModules {
         filter.message = Data(text.utf8)
         filter.correctionLevel = correction
         guard let output = filter.outputImage,
-              let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
+              let image = Self.context.createCGImage(output, from: output.extent) else { return nil }
         let width = image.width, height = image.height
         var pixels = [UInt8](repeating: 255, count: width * height)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
@@ -526,5 +552,15 @@ struct QRModules {
         return (near.contains(row) && near.contains(column))
             || (near.contains(row) && far.contains(column))
             || (far.contains(row) && near.contains(column))
+    }
+
+    /// The same small number for a module every time, so the tree, and the
+    /// shades of the code, look the same on every launch.
+    static func noise(row: Int, column: Int) -> Int {
+        var value = UInt32(truncatingIfNeeded: row &* 73_856_093 ^ column &* 19_349_663)
+        value ^= value >> 13
+        value = value &* 0x5BD1_E995
+        value ^= value >> 15
+        return Int(value % 1024)
     }
 }

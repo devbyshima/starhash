@@ -526,7 +526,7 @@ private struct PinnedTile: View {
 
 /// What a pinned tile shows, as large as `PinnedLayout` makes it: the
 /// Total card, the symbol and the name, in fixed zones.
-private struct PinnedTileFace: View {
+struct PinnedTileFace: View {
     let shortcut: USSDShortcut
 
     var body: some View {

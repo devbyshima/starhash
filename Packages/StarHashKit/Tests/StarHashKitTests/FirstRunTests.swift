@@ -14,11 +14,11 @@ struct FirstRunTests {
 
     @Test func anUnfinishedOnboardingOpensWhereItWasLeft() {
         let defaults = Self.defaults()
-        #expect(FirstRun.savedScreen(in: defaults) == .reel)
+        #expect(FirstRun.savedScreen(in: defaults) == .story)
         FirstRun.save(.nearby, in: defaults)
         #expect(FirstRun.savedScreen(in: defaults) == .nearby)
         FirstRun.save(nil, in: defaults)
-        #expect(FirstRun.savedScreen(in: defaults) == .reel)
+        #expect(FirstRun.savedScreen(in: defaults) == .story)
     }
 
     /// Earlier builds kept the screen's position; it still reads, and an
@@ -28,13 +28,13 @@ struct FirstRunTests {
         defaults.set(4, forKey: FirstRun.screenKey)
         #expect(FirstRun.savedScreen(in: defaults) == .contacts)
         defaults.set(99, forKey: FirstRun.screenKey)
-        #expect(FirstRun.savedScreen(in: defaults) == .reel)
+        #expect(FirstRun.savedScreen(in: defaults) == .story)
         defaults.set("gone", forKey: FirstRun.screenKey)
-        #expect(FirstRun.savedScreen(in: defaults) == .reel)
+        #expect(FirstRun.savedScreen(in: defaults) == .story)
     }
 
     @Test func theScreensStepInOrder() {
-        #expect(FirstRun.Screen.reel.previous == nil)
+        #expect(FirstRun.Screen.story.previous == nil)
         #expect(FirstRun.Screen.number.next == .photo)
         #expect(FirstRun.Screen.photo.previous == .number)
         #expect(FirstRun.Screen.setup.next == nil)

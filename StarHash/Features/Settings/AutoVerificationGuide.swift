@@ -429,49 +429,59 @@ private struct GuideLayout: Equatable {
     static let maxPhone: CGFloat = 440
 }
 
-/// The phone both steps draw, sized from its height: Shortcuts' screen in
-/// the proportions of the Add Shortcut screenshot (from the top of its
-/// sheet down), its corners as round as that sheet's, so the screenshot's
-/// own corners and the frame's are one curve and nothing is cut, and a
-/// slim bezel round it on the same curve.
+/// The phone both steps draw, sized from its height, as Loupe frames an
+/// app it shows: the whole screen in the iPhone's own shape, the page round
+/// it, and a hairline where the phone's edge would be. No dark frame and no
+/// shadow. The shares are Loupe's (`Composer`), of the screen's width.
 private struct GuidePhone {
     let height: CGFloat
 
-    static let bezel: CGFloat = 5
-    /// The screenshot's size in pixels, from the top of the sheet.
-    static let screenAspect: CGFloat = 1206.0 / 2436.0
-    /// The sheet's continuous corner, as a share of the screen's width:
-    /// its curve runs 135 pixels in from 1206.
-    static let cornerShare: CGFloat = 0.073
+    /// An iPhone's screen, in the screenshots' pixels.
+    private static let pixels = CGSize(width: 1206, height: 2622)
+    /// The room between the screen and the hairline.
+    private static let bezelShare: CGFloat = 0.026
+    /// The display's continuous corner: 62 points on 402.
+    private static let cornerShare: CGFloat = 0.154
 
     var screen: CGSize {
-        let h = height - 2 * Self.bezel
-        return CGSize(width: h * Self.screenAspect, height: h)
+        let aspect = Self.pixels.height / Self.pixels.width
+        let width = height / (aspect + 2 * Self.bezelShare)
+        return CGSize(width: width, height: width * aspect)
     }
+
+    var bezel: CGFloat { screen.width * Self.bezelShare }
 
     var screenShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: screen.width * Self.cornerShare, style: .continuous)
     }
 
     var bodyShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: screen.width * Self.cornerShare + Self.bezel, style: .continuous)
+        RoundedRectangle(cornerRadius: screen.width * Self.cornerShare + bezel, style: .continuous)
+    }
+
+    /// The Dynamic Island, which screenshots leave out.
+    var island: some View {
+        Capsule()
+            .fill(Color(white: 0.02))
+            .frame(width: screen.width * 0.236, height: screen.width * 0.091)
+            .padding(.top, screen.width * 0.035)
     }
 }
 
 extension View {
-    /// The phone's bezel, rim and shadow round a screen already clipped to
-    /// its shape.
+    /// The phone round what is on its screen: the island over it, cut to the
+    /// screen's shape, and the hairline round that.
     fileprivate func guidePhoneBody(_ phone: GuidePhone) -> some View {
-        padding(GuidePhone.bezel)
-            .background(phone.bodyShape.fill(Color(white: 0.09)))
-            .overlay(phone.bodyShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-            .shadow(color: .black.opacity(0.28), radius: 24, y: 12)
+        frame(width: phone.screen.width, height: phone.screen.height, alignment: .bottom)
+            .overlay(alignment: .top) { phone.island }
+            .clipShape(phone.screenShape)
+            .padding(phone.bezel)
+            .overlay(phone.bodyShape.strokeBorder(Color.starhashOutline, lineWidth: 1))
     }
 }
 
-/// A whole real iPhone screen of Shortcuts, in a slim dark phone frame
-/// with its corners on the screenshot's own curve, and the control to tap
-/// ringed inside the screen.
+/// A real screenshot of a sheet in Shortcuts, from its top down, on the
+/// phone it was taken on, and the control to tap ringed inside the screen.
 private struct GuidePhoneScreenshot: View {
     let imageName: String
     let label: String
@@ -479,13 +489,18 @@ private struct GuidePhoneScreenshot: View {
     let highlight: CGRect
     let height: CGFloat
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         let phone = GuidePhone(height: height)
         Image(imageName)
             .resizable()
-            .frame(width: phone.screen.width, height: phone.screen.height)
+            .scaledToFit()
             .overlay { GuideHighlight(rect: highlight, cornerFraction: 0.5) }
-            .clipShape(phone.screenShape)
+            .frame(width: phone.screen.width, height: phone.screen.height, alignment: .bottom)
+            // What is over the sheet, in the colour of the screenshot's own
+            // corners.
+            .background(colorScheme == .dark ? Color.black : .white)
             .guidePhoneBody(phone)
             .accessibilityElement()
             .accessibilityLabel(Text(catalog: label))
@@ -560,8 +575,6 @@ private struct GuideAutomationPhone: View {
             }
             .padding(.horizontal, screenSize.width * 0.06)
         }
-        .frame(width: screenSize.width, height: screenSize.height)
-        .clipShape(phone.screenShape)
         .guidePhoneBody(phone)
         .animation(.spring(duration: 0.4, bounce: 0.3), value: isVerified)
         .accessibilityElement()

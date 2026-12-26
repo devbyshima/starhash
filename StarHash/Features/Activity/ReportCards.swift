@@ -662,6 +662,17 @@ struct ReportBreakdownCard: View {
     }
 
     private func row(_ item: SpendingReport.CategoryTotal) -> some View {
+        ReportCategoryRow(item: item, chosen: chosen)
+    }
+}
+
+/// A category in the breakdown: its colour, its name, its share and what it
+/// came to. The rest step back while one is `chosen`.
+struct ReportCategoryRow: View {
+    let item: SpendingReport.CategoryTotal
+    let chosen: TransactionCategory?
+
+    var body: some View {
         HStack(spacing: 10) {
             Circle()
                 .fill(Color.reportCategory(item.category).deep)

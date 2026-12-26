@@ -146,4 +146,69 @@ import Testing
         #expect(!request.isStarHashCode)
         #expect(request.photoID == nil)
     }
+
+    // MARK: While it is typed
+
+    /// A digit more is more of the code, which keeps its length and pays
+    /// nobody until the number is whole.
+    @Test(arguments: ["0788123456", "0732123456"], ["", "Ariane", "0788 999 888"])
+    func aHalfTypedNumberPaysNobody(number: String, name: String) {
+        let photo = UUID()
+        let saved = Recipient(name: name, destination: number, kind: .phone)
+        let whole = PaymentQR.draft(number: number, saved: saved, name: name, photoID: photo)
+        #expect(whole.isWhole)
+        #expect(whole.text == PaymentQR.link(for: saved, photoID: photo).absoluteString)
+        var share = -1.0
+        for count in 0..<10 {
+            let draft = PaymentQR.draft(number: String(number.prefix(count)), saved: nil, name: name, photoID: photo)
+            #expect(draft.share > share)
+            share = draft.share
+            if name.isEmpty { #expect(abs(share - Double(count) / 10) < 0.0001) }
+            #expect(!draft.isWhole)
+            #expect(draft.text.utf8.count == whole.text.utf8.count)
+            // A name that is itself a number is read as one, as it is in
+            // the whole code.
+            if Recipient.ownNumber(name) == nil { #expect(PaymentQR.parse(draft.text) == nil) }
+        }
+    }
+
+    /// The number however it is typed, and nothing for its country code.
+    @Test(arguments: [
+        ("+", 0), ("+2", 0), ("+250", 0), ("+250 7", 0.2), ("+250 788", 0.4), ("00", 0), ("00250", 0), ("00250788", 0.4),
+        ("0", 0.1), ("07", 0.2), ("0788 12", 0.6), ("0688123456", 0.9), ("07881234567890", 0.9),
+    ])
+    func howeverItIsTyped(typed: String, share: Double) {
+        #expect(abs(PaymentQR.draft(number: typed, saved: nil, name: "").share - share) < 0.0001)
+    }
+
+    /// Every letter of the name changes it too, with or without a number.
+    @Test(arguments: [nil, "0788", "0788123456"])
+    func everyLetterCounts(number: String?) {
+        var seen: Set<PaymentQR.Draft> = []
+        for count in 0...6 {
+            let name = String("Ariane".prefix(count))
+            let saved = number.flatMap(Recipient.ownNumber).map { Recipient(name: name, destination: $0.destination, kind: .phone) }
+            let draft = PaymentQR.draft(number: number, saved: saved, name: name)
+            #expect(draft.isWhole == (saved != nil))
+            if saved == nil { #expect(seen.allSatisfy { $0.share < draft.share }) }
+            seen.insert(draft)
+        }
+        #expect(Set(seen.map(\.text)).count == 7)
+        #expect(Set(seen.map(\.tree)).count == 7)
+    }
+
+    /// The number kept is the code until another is typed over it, and a
+    /// number that was not kept (the other SIM's) never is.
+    @Test func theNumberKeptIsTheCode() {
+        let saved = Recipient(name: "Ariane", destination: "0788123456", kind: .phone)
+        #expect(PaymentQR.draft(number: nil, saved: saved, name: "Ariane").isWhole)
+        #expect(PaymentQR.draft(number: "+250 788 123 456", saved: saved, name: "Ariane").isWhole)
+        #expect(PaymentQR.draft(number: "0788 123 45", saved: saved, name: "").share == 0.9)
+        let other = PaymentQR.draft(number: "0788999888", saved: saved, name: "Ariane")
+        #expect(!other.isWhole)
+        #expect(PaymentQR.parse(other.text) == nil)
+        #expect(PaymentQR.draft(number: nil, saved: nil, name: "").share == 0)
+        // However it was typed, one tree.
+        #expect(PaymentQR.draft(number: "+250 788 123 456", saved: saved, name: "Ariane ").tree == OwnerTree(number: "0788123456", name: "Ariane"))
+    }
 }

@@ -13,7 +13,7 @@ enum ScreensCatalog {
         entry("splash", "Splash", "Launch") { SplashView(onFinish: {}).screensStill() },
 
         // Onboarding, each screen of `OnboardingView` at its stage.
-        entry("onboarding-reel", "Reel", "Onboarding") { onboarding(.reel) },
+        entry("onboarding-story", "Story", "Onboarding") { onboarding(.story) },
         entry("onboarding-wallet", "Wallet", "Onboarding") { onboarding(.wallet) },
         entry("onboarding-number", "Number", "Onboarding") { onboarding(.number) },
         entry("onboarding-photo", "Photo", "Onboarding") { onboarding(.photo) },

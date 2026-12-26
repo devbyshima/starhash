@@ -736,11 +736,12 @@ private struct RequestGroupCard: View {
 
 /// One request on the Requests page: the person, the amount and how it
 /// stands. Only a waiting one is a button.
-private struct RequestRow: View {
+struct RequestRow: View {
     let request: MoneyRequest
     /// On a bulk request's card: inside its edges, with no line of its own
     /// and without the note and date the card already gives.
     var inGroup = false
+    var showsDivider = true
     let open: () -> Void
     @Environment(\.colorScheme) private var colorScheme
 
@@ -773,7 +774,7 @@ private struct RequestRow: View {
             .padding(.horizontal, inGroup ? 16 : 18)
             .padding(.vertical, 10)
             .overlay(alignment: .bottom) {
-                if !inGroup {
+                if !inGroup, showsDivider {
                     SheetDivider().padding(.leading, 18 + 44 + 12).padding(.trailing, 18)
                 }
             }
