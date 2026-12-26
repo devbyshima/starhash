@@ -70,7 +70,8 @@ Debug builds read these, in Xcode's scheme or after the screenshot script's name
 | `-inMemory` | A fresh store with sample payments (made-up numbers and amounts) |
 | `-emptyStore` | With `-inMemory`: no payments, for the empty states |
 | `-skipOnboarding`, `-resetOnboarding` | Start on the tabs, or on onboarding |
-| `-onboardingPage 0...7` | With `-resetOnboarding`: the onboarding screen to open on (2 is the number step, 7 auto-verify's setup) |
+| `-onboardingPage 0...8` | With `-resetOnboarding`: the onboarding screen to open on (2 is the number step, 8 auto-verify's setup) |
+| `-onboardingStory menus\|reason\|pay\|more\|0...4` | With `-onboardingPage 0`: the first screen past its splash, at the menus, at the reason, at Pay, at everything else, or at one piece of it (payments, the Report, the scanner, codes, requests) |
 | `-tab pay\|buy\|activity\|settings` | The page to start on |
 | `-wallet mtn\|airtel\|none` | The main wallet |
 | `-appAppearance system\|dark\|light` | The Appearance setting |
@@ -78,7 +79,7 @@ Debug builds read these, in Xcode's scheme or after the screenshot script's name
 | `-payPicker`, `-payQuery <text>` | Open the recipient screen, optionally with a search |
 | `-payScan`, `-scanCode <text>` | Open the QR scanner, and read this code as if the camera saw it (no camera needed) |
 | `-profile` | A sample name and number in Profile, for the QR code's screens |
-| `-qrCode`, `-qrTap <seconds>` | With `-profile`: the QR tree already turned into the code, or tapped after that long |
+| `-qrTree`, `-qrTap <seconds>` | With `-profile`: the QR code already stood up as the tree, or tapped after that long |
 | `-nearbyHere` | Turn Nearby on and place the phone where two sample payments were made |
 | `-activityPeriod today\|week\|month\|year\|all` | Activity's period |
 | `-activitySearch <text>` | Activity's search |
