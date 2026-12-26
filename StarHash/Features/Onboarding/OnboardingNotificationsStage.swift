@@ -98,6 +98,7 @@ struct OnboardingNotificationsStage: View {
                     .font(.starhashFixed(15, weight: .semibold))
                     .foregroundStyle(Color.starhashPrimaryText)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(verbatim: notice.body)
                     .font(.starhashFixed(14))
                     .foregroundStyle(Color.starhashSecondaryText)

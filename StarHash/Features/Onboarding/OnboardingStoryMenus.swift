@@ -30,6 +30,7 @@ struct StoryMenusScene: View {
     @State private var replies = false
     /// How many answers are in the code.
     @State private var folded = 0
+    @State private var isNarrow = false
     /// The line down to the code, and the mark that dials it.
     @State private var showsLine = false
     @State private var showsMark = false
@@ -162,12 +163,14 @@ struct StoryMenusScene: View {
                     .foregroundStyle(Color.starhashSecondaryText)
             }
             .opacity(showsMark ? 1 : 0)
-            StoryCode(count: folded, scene: scene)
+            StoryCode(count: folded, size: isNarrow ? 18 : 20, scene: scene)
                 .matchedGeometryEffect(id: StoryPart.code, in: scene, properties: .position, isSource: isExplained)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 22)
         .onboardingGlassCard()
+        // The code clears the card's sides on the narrowest iPhone too.
+        .onGeometryChange(for: Bool.self) { $0.size.width < 350 } action: { isNarrow = $0 }
         .opacity(isExplained ? 1 : 0)
     }
 
@@ -516,15 +519,12 @@ enum StoryPart: Hashable {
     static let saidSize: CGFloat = 76
 }
 
-/// The size the code is written at on the empty page: as large as fits the
-/// narrowest iPhone on one line.
-let onboardingCodeSize: CGFloat = 20
-
 /// What is dialled: *182# to begin with, opened up by the answers, the
 /// number and the amount marked.
 private struct StoryCode: View {
     /// How many answers are in it.
     let count: Int
+    let size: CGFloat
     let scene: Namespace.ID
 
     var body: some View {
@@ -539,7 +539,7 @@ private struct StoryCode: View {
             }
             Text(verbatim: "#")
         }
-        .font(.starhashFixed(onboardingCodeSize, weight: .semibold).monospacedDigit())
+        .font(.starhashFixed(size, weight: .semibold).monospacedDigit())
         .foregroundStyle(Color.starhashPrimaryText)
         .lineLimit(1)
         .fixedSize()
