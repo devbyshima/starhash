@@ -18,7 +18,8 @@ struct OnboardingNumberPage: View {
     var body: some View {
         OnboardingPage(
             title: "Get paid with a scan",
-            line: "Your name and number go in your QR code."
+            line: "Your name and number go in your QR code.",
+            keepsStage: true
         ) {
             OwnerCodeView(typing: typing)
                 .frame(maxWidth: 300, maxHeight: 300)

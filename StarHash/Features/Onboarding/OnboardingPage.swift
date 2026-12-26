@@ -24,11 +24,15 @@ struct OnboardingPage<Stage: View, Actions: View>: View {
     /// The words take over from a screen that is leaving, and wait for it;
     /// words changing on the same screen do not.
     var wordsDelay = OnboardingTiming.enterDelay
+    /// The stage stays, smaller, over a small iPhone's keyboard, as what is
+    /// typed is seen on it; any other goes.
+    var keepsStage = false
     @ViewBuilder var stage: Stage
     @ViewBuilder var actions: Actions
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var height: CGFloat = .infinity
+    @State private var stageHeight: CGFloat = .infinity
     private var isShort: Bool { height < OnboardingMetrics.shortHeight }
 
     var body: some View {
@@ -36,11 +40,14 @@ struct OnboardingPage<Stage: View, Actions: View>: View {
             words
                 .onboardingPassing(comesIn: false)
                 .padding(.top, topSpace)
-            if isShort {
+            if isShort, !keepsStage {
                 Spacer(minLength: 12)
             } else {
                 stage
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stageHeight = $0 }
+                    // Large text can leave it too little to be seen in.
+                    .opacity(stageHeight < OnboardingMetrics.leastStageHeight ? 0 : 1)
                     .onboardingPassing()
             }
             VStack(spacing: 12) { actions }
@@ -250,6 +257,8 @@ enum OnboardingMetrics {
     static let stageWidth: CGFloat = 400
     /// Below this the line and the stage step aside.
     static let shortHeight: CGFloat = 480
+    /// The least a stage is drawn in.
+    static let leastStageHeight: CGFloat = 88
     static let cardRadius: CGFloat = 22
 }
 
